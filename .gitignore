@@ -7,3 +7,5 @@ __pycache__/
 .DS_Store
 cab/cab.bundle.js
 *.part
+sim/asdex_jfk.html
+sim/wigwag_app.html
