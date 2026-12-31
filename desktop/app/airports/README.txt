@@ -73,7 +73,9 @@ traffic.json
     cargo              true for a freight airline
   terminalGuide        where an airline goes that is not in the list (only vice sends those)
   terminalRules        airlines with more than one terminal; the first rule that fits
-  flightNumbers        {airline: {terminal: [first, how many], other: [first, how many]}}
+  flightNumbers        {airline: {terminal: [first, how many], other: [first, how many]}}, for flights not in the list below
+  flights              {airline: {dep: "number airport type, ...", arr: "..."}}: flights it really has here; they are used
+                       first, with the airport they go to or come from
   fliesFor             regionals in another airline's colours, so pilots say "the Delta Embraer"
   freighters           freighters of passenger airlines, and the ramp they use
   generalAviation      the ramp for business and private aircraft, and which operators and types those are (any N-number is one too)

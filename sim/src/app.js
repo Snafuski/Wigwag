@@ -50,7 +50,7 @@ function layOver(a, b) {
   return o;
 }
 const FILE_KEYS = { airport: 'format icao iata name radio departure timeZone reference tower elevation magVar positions runways taxi terminals defaultTerminal overflowTerminals cargoRamp vehicles weather vice radar text',
-  traffic: 'format airlines gates terminalGuide terminalRules flightNumbers generalAviation freighters tows fliesFor rolloutExits destinations distances', departures: '', gates: '',
+  traffic: 'format airlines gates terminalGuide terminalRules flightNumbers flights generalAviation freighters tows fliesFor rolloutExits destinations distances', departures: '', gates: '',
   airline: 'name terminal movementsPerDay aircraft busyHours landingsByHour takeoffsByHour cargo', gate: 'name nose maxWingspan pushFaces leaveBy hardStand blocks size airlines closed' };
 const nearest = (x, L) => { const d = (a, b) => { let p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[b.length]; }, u = String(x).toLowerCase(), c = L.map(k => [d(u, String(k).toLowerCase()), k]).sort((p, q) => p[0] - q[0])[0]; return c && c[0] <= Math.max(1, Math.floor(u.length / 3)) ? c[1] : null; };
 const meant = (x, L) => { const n = nearest(x, L); return n ? ` (did you mean ${n}?)` : ''; };
@@ -568,9 +568,22 @@ const PHON = { I: 'INDIA', O: 'OSCAR', X: 'XRAY', A: 'ALPHA', B: 'BRAVO', C: 'CH
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 const phon = x => String(x)[0] === '@' ? 'runway ' + String(x).slice(1) : String(x).replace(/\d+$/, '').split('').map(c => PHON[c] || c).concat((/\d+$/.exec(String(x)) || [])).join(' ');
 const usedCs = new Set();
-function newCallsign(al, term) {
-  for (let n = 0; ; n++) { const own = (TRAFFIC.flightNumbers || {})[al], b = own ? own[term] || own.other : [100, 2900], cs = al + (Math.floor(Math.random() * b[1]) + b[0]); if (!usedCs.has(cs) || (n > 200 && (n > 5000 || !S.targets.some(t => t.cs === cs && t.phase !== 'gone')))) { usedCs.add(cs); return cs; } }      // every number flown today: one that has gone comes round again
+// Flight numbers. First the flights the airline really has here that way round (traffic.json, flights), for this type if there is one; then a number
+// from the block it uses (flightNumbers). Every number is flown once before one comes round again, and never two at a time.
+const REAL = {}; for (const [al, r] of Object.entries(TRAFFIC.flights || {})) { REAL[al] = {}; for (const k of ['dep', 'arr']) REAL[al][k] = String(r[k] || '').split(',').map(x => x.trim().split(/\s+/)).filter(x => x.length === 3).map(x => ({ cs: al + x[0], ap: x[1], type: x[2] })); }
+const byFlight = al => (TRAFFIC.terminalRules || []).some(u => u.airline === al && u.flight);      // its terminal goes by the flight number
+const csUp = cs => S.targets.some(t => t.cs === cs && t.phase !== 'gone');
+function realFlights(al, term, role) { const r = REAL[al]; return !r ? [] : (role ? r[role] : r.dep.concat(r.arr)).filter(f => !term || !byFlight(al) || termOf(al, f.cs, '') === term); }
+function newFlight(al, term, role, type) {
+  const heavy = t => 'ABCDE'.includes(CWT[t] || 'F'), free = realFlights(al, term, role).filter(f => !csUp(f.cs)), kind = free.filter(f => !type || freightTerm(al, f.type) === freightTerm(al, type)), L = kind.length ? kind : free, fit = l => { const x = l.filter(f => f.type === type), y = l.filter(f => heavy(f.type) === heavy(type)); return x.length ? x : y.length ? y : block ? [] : l; };
+  const own = (TRAFFIC.flightNumbers || {})[al], block = own ? own[term] || own.other : null, take = f => { usedCs.add(f.cs); return f; };
+  const fresh = fit(L.filter(f => !usedCs.has(f.cs))); if (fresh.length) return take(rnd(fresh));
+  if (!block && L.length) return take(rnd(fit(L)));
+  const all = realFlights(al, term, ''), n0 = !block && all.length ? +/\d+/.exec(rnd(all).cs.slice(3))[0] : 0, b = block || (n0 ? [Math.max(1, n0 - 10), 21] : [100, 2900]);      // all of them are here already: a number close to them
+  for (let n = 0; ; n++) { const w = b[1] + (block ? 0 : n), cs = al + (Math.floor(Math.random() * w) + b[0]); if (csUp(cs) || (usedCs.has(cs) && n < 200)) continue; return take({ cs, ap: '' }); }
 }
+const newCallsign = (al, term) => newFlight(al, term, '', '').cs;
+function flightTarget(al, term, role, type, cat) { const f = newFlight(al, term, role, type), t = baseTarget(f.cs, al, type, cat, term); if (f.ap) t[role === 'dep' ? 'dest' : 'from'] = f.ap; return t; }
 let nextTrackId = 300;
 const suspendLetters = 'ABCDEFGHJKLMNPQRSTUVWXYZ'.split('');
 
@@ -1257,9 +1270,10 @@ function onRamp(t) {
 }
 function makeTarget(role) {
   const hour = +new Intl.DateTimeFormat('en-US', { timeZone: INFO.timeZone, hour: 'numeric', hourCycle: 'h23' }).format(simNow()) % 24;
-  const al = pickW(AIRLINES.filter(a => a[6] !== 'cargo' || (OPT.cargo !== false && GATES[INFO.cargoRamp])), a => alWeight(a, role, hour));
+  const one = () => pickW(AIRLINES.filter(a => a[6] !== 'cargo' || (OPT.cargo !== false && GATES[INFO.cargoRamp])), a => alWeight(a, role, hour)); let al = one();
+  for (let k = 0; k < 12 && REAL[al[0]] && !(TRAFFIC.flightNumbers || {})[al[0]] && !realFlights(al[0], al[1], role).some(f => !csUp(f.cs)); k++) al = one();      // every flight it has is here already
   const type = pickW(Object.keys(al[3]), k => al[3][k]);
-  const t = baseTarget(newCallsign(al[0], al[1]), al[0], type, CWT[type] || 'F', al[1]); t.born = S.t; return t;
+  const t = flightTarget(al[0], al[1], role, type, CWT[type] || 'F'); t.born = S.t; return t;
 }
 // Where a flight goes or comes from, when no schedule says: one of the airports its airline serves from here (traffic.json, destinations) that its type reaches.
 // A wide body is mostly on the long ones, and a narrow one seldom over an ocean.
@@ -1671,7 +1685,7 @@ function depTagged(t) {
 // How long an aircraft is on the gate between flights: narrow bodies and regional jets 30 to 40 minutes, heavies about an hour
 // and a half, the A380 a little longer.
 const turnaroundSec = t => 60 * (t.cat === 'A' ? 95 + Math.random() * 20 : t.heavy ? 80 + Math.random() * 20 : 30 + Math.random() * 10);
-const turnedAround = (al, cs) => S.targets.filter(o => o.phase === 'parked' && !o.tagged && !(o.gateDest && o.gateDest.hangar) && o.turnAt && S.t >= o.turnAt && (!al || o.al === al) && (!cs || !(TRAFFIC.flightNumbers || {})[al] || o.term === termOf(al, cs, ''))).sort((x, y) => x.turnAt - y.turnAt)[0] || null;
+const turnedAround = (al, cs) => S.targets.filter(o => o.phase === 'parked' && !o.tagged && !(o.gateDest && o.gateDest.hangar) && o.turnAt && S.t >= o.turnAt && (!al || o.al === al) && (!cs || !byFlight(al) || o.term === termOf(al, cs, ''))).sort((x, y) => x.turnAt - y.turnAt)[0] || null;
 // The parked aircraft becomes the next departure: the same target on the same stand, a new flight of the same airline.
 function turnAround(o, d) {
   const g = o.gateDest || (AP.gates || []).reduce((b, x) => (!b || V.dist(G.nodes[x.node], o.pos) < V.dist(G.nodes[b.node], o.pos) ? x : b), null);
@@ -1681,7 +1695,7 @@ function turnAround(o, d) {
 function spawnDeparture(sched) {
   if (!S.cfg.dep.length) return false;
   { const o = sched ? turnedAround(sched.cs.slice(0, 3), sched.cs) : turnedAround();
-    if (o) { const d = turnAround(o, sched ? vdTarget(sched) : baseTarget(newCallsign(o.al, o.term), o.al, o.type, o.cat, o.term)); d.fix = exitOf(d); d.rwy = depRwyFor(d); depTagged(d); return true; } }
+    if (o) { const d = turnAround(o, sched ? vdTarget(sched) : flightTarget(o.al, o.term, 'dep', o.type, o.cat)); d.fix = exitOf(d); d.rwy = depRwyFor(d); depTagged(d); return true; } }
   let d = sched ? vdTarget(sched) : makeTarget('dep');
   for (let k = 0; k < 8 && !sched && S.cfg.dep.every(r => notFor('depart', d.type).includes(r)); k++) { usedCs.delete(d.cs); d = makeTarget('dep'); }
   const node = freeGate(d.term, d);
@@ -2241,15 +2255,15 @@ function stageFor(p, rwy) {
 const twyAt = p => { const z = onEdge(p, false, true); return z && z.d < 60 && z.e.name ? z.e.name : ''; };
 // out they go: some from the nearer station, or all there are
 function fireSend(t, all) {
-  if (LINK.on || MP.client || !t || !RSC.stations.length) return ''; if (['parked', 'atgate'].includes(t.phase)) return 'AT THE GATE'; const have = FIRE.G.filter(g => g.ac === t && g.trucks[0].arff && g.st !== undefined && g.phase !== 'home');
-  const free = RSC.stations.map((s, i) => ({ s, i, home: geoFt(...s.at) })).filter(x => !FIRE.G.some(g => g.st === x.i)); const back = FIRE.G.filter(g => g.trucks[0].arff && g.phase === 'home');
+  if (LINK.on || MP.client || !t || !RSC.stations.length) return ''; if (['parked', 'atgate'].includes(t.phase)) return 'AT THE GATE'; const have = FIRE.G.filter(g => g.ac === t && g.trucks[0]?.arff && g.st !== undefined && g.phase !== 'home');
+  const free = RSC.stations.map((s, i) => ({ s, i, home: geoFt(...s.at) })).filter(x => !FIRE.G.some(g => g.st === x.i)); const back = FIRE.G.filter(g => g.trucks[0]?.arff && g.phase === 'home');
   for (const x of free) { const w = t.rwy && stageFor(x.home, t.rwy); x.w = w; x.c = w ? w.c : V.dist(x.home, t.pos); } free.sort((a, b) => a.c - b.c); if (!free.length && !back.length && !have.length) return 'NO TRUCKS LEFT';
   const need = Math.max(0, (all ? RSC.stations.length : 1) - have.length); let n = 0;
   for (const g of back) { if (n >= need) break; if (free.length && g.trucks.length < 3) continue; g.ac = t; g.phase = 'out'; g.said = {}; g.chief = false; g.escort = false; for (const q of g.trucks) q.crossCleared.clear(); g.stage = null; n++; }
   for (const x of free) { if (n >= need) break; n++; const first = RSC.stations.slice(0, x.i).reduce((a, s) => a + s.trucks, 0) + 1, N = all ? x.s.trucks : Math.min(3, x.s.trucks), side = V.norm(V.sub(onEdge(x.home, false, true).q, x.home)), h = hdgOf(side), trucks = [];
     for (let i = 0; i < N; i++) trucks.push(newUnit('RESCUE' + (first + i), { arff: true }, [x.home[0] + side[1] * 28 * (i - (N - 1) / 2), x.home[1] - side[0] * 28 * (i - (N - 1) / 2)], h));
     FIRE.G.push({ st: x.i, home: x.home, ac: t, trucks, lead: trucks[0], phase: 'out', goAt: S.t + 20 + Math.random() * 15, pts: [x.home.slice()], cum: [0], s: 0, gs: 0, lat: 0, latT: 0, holds: [], said: {}, need: false }); }
-  const L = FIRE.G.filter(g => g.ac === t && g.trucks[0].arff); if (L.length && !L.some(g => g.chief)) L[0].chief = true;
+  const L = FIRE.G.filter(g => g.ac === t && g.trucks[0]?.arff); if (L.length && !L.some(g => g.chief)) L[0].chief = true;
   if (t.emChk === undefined && t.em && SERIOUS.has(t.em.id)) t.emChk = 'wait'; t.fire = true;
   idsMsg(2, `${t.cs}: ${L.reduce((a, g) => a + g.trucks.length, 0)} FIRE TRUCKS RESPONDING${t.rwy ? ' RWY ' + t.rwy : ''}`); return '';
 }
@@ -2259,9 +2273,9 @@ function fireHome(g) {
   let k = g.pts.length - 1; while (k > 0 && g.cum[k] > g.s) k--; const back = []; let z; for (; k > 0; k--) { z = onEdge(g.pts[k], false); if (z && z.d < 60 && !(z.e.kind === 'road')) break; back.push(g.pts[k]); }
   const from = back.length ? back[back.length - 1] : g.lead.pos, w = waysFrom(from), to = g.home, r = w && w.toPoint(to); g.path0 = true; groupPath(g, [...back, ...(r || []), to]);
 }
-const chiefOf = g => FIRE.G.find(x => x.ac === g.ac && x.chief && x.trucks[0].arff) || g;
+const chiefOf = g => FIRE.G.find(x => x.ac === g.ac && x.chief && x.trucks[0]?.arff) || g;
 function runwayOk(g, r) { return g.lead.crossCleared.has(r.name) || groupOn(g, r); }
-function giveRunway(g, r) { for (const x of FIRE.G) if (x === g || (x.ac === g.ac && x.trucks[0].arff && g.ac && !isGoneAc(g.ac) && RWYEND[g.ac.rwy] && RWYEND[g.ac.rwy].rwy === r)) { for (const t of x.trucks) t.crossCleared.add(r.name); x.lead._ask = null; x.lead.stopReason = ''; } }
+function giveRunway(g, r) { for (const x of FIRE.G) if (x === g || (x.ac === g.ac && x.trucks[0]?.arff && g.ac && !isGoneAc(g.ac) && RWYEND[g.ac.rwy] && RWYEND[g.ac.rwy].rwy === r)) { for (const t of x.trucks) t.crossCleared.add(r.name); x.lead._ask = null; x.lead.stopReason = ''; } }
 // what is in the way, and what it does about it: round one that is standing, behind one going the same way, and it lets one that is crossing go by
 function wayAhead(g, dt) {
   const look = 160 + g.gs * 9, from = g.s, out = { stop: Infinity, max: 99, lat: 0 }; let near = null;
@@ -2312,7 +2326,7 @@ function fireStep(g, dt) {
     if (down && (t.phase !== 'rollout' || al(t.pos) > (g.stage ? g.stage.al : 0) + 350 || t.gs < 20)) { g.phase = 'go'; const w = waysFrom(L.pos, { rwy: rw, noRwy: !groupOn(g, rw) }), r = w && w.toPoint(t.pos); if (r) groupPath(g, r); }
     else if (g.stage) { const h = g.holds.find(x => x.r === rw), cl = h && runwayOk(g, rw) && !groupOn(g, rw), was = g.hold; if (cl) g.hold = g.hold || h.s - g.s < 40; groupMove(g, dt, 45); g.hold = was;      // cleared before the aircraft is by: it still waits for it
       if (g.at || (cl && h.s - g.s < 60 && g.gs < 1)) { g.phase = 'stage'; const own = !g.at || g.at.r === rw; if (own && !cl) { const far = t.phase !== 'final' || toGo(t) > 3 * NM, at = twyAt(L.pos), w = `holding short runway ${t.rwy}${at ? ' at ' + phon(at) : ''}`;
-          if (chief && far && !g.said.stand) { g.said.stand = true; tower(`${trucksSay(FIRE.G.filter(x => x.ac === t && x.trucks[0].arff).reduce((a, x) => a + x.trucks.length, 0))}, ${w}, standing by for ${t.cs}.`); }
+          if (chief && far && !g.said.stand) { g.said.stand = true; tower(`${trucksSay(FIRE.G.filter(x => x.ac === t && x.trucks[0]?.arff).reduce((a, x) => a + x.trucks.length, 0))}, ${w}, standing by for ${t.cs}.`); }
           if (chief && !far && !g.said.req) { g.said.req = true; const st = g.said.stand; g.said.stand = true; tower(`${st ? '' : w + ', '}request to follow ${t.cs} down runway ${t.rwy}.`); } } }
       crossCall(g, rw, tower); }
     return;
@@ -6057,7 +6071,16 @@ const EDCT_SAID = /\b(?:e\.? ?d\.? ?c\.? ?t\b\.?|edict\b|(?:expected? )?departur
 const D1 = `(?:zero|oh|${NUM_W}|\\d)`, KENNEDY_SAYS = [[/\bcan(?:air|er|ar|are|or)s(?:i|y|ie|ee|ey|ea)\b/gi, 'Canarsie'], [/(\btaxi via )(?:bra|bar)\b/gi, '$1Bravo'], [/\bken+(?:ed|eddie|edie|edi|ady|ity)\b(?= (?:tower|ground|departure))/gi, 'Kennedy'], [/(\d)er\b/g, '$1'], [/\b(?:wave|weight|weak|way|waked|wait) turbulence\b/gi, 'wake turbulence'], [/\bsay (?:gay|gates?|gait)\b/gi, 'say gate'], [/\bdouble (?:whistle|whisky|whisper)\b/gi, 'double whiskey'], [/\btax(?:i|ied|y|iing|on|ing) (?:by|buy|bye|buyer)(?: a)?(?= [a-z])/gi, 'taxi via'], [/\bcancel+(?:ed|ing|s)? (?:your )?(?:take ?-?off|departure|landing)(?: clear(?:ance|ed)?)?/gi, m => (/land/i.test(m) ? 'cancel landing clearance' : 'cancel takeoff clearance')], [/\b(switch|change|expect|maintain|continue|contact|monitor|cancel|say)(?:e?d|s|ing)\b(?! (?:in|instructions?)\b)/gi, (m, w) => (/^chang$/i.test(w) ? 'change' : w)], [/\bchanging\b/gi, 'change'], [/\b(say|save) ?gate\b|\bsaygate\b/gi, 'say gate'], [/\b(monitor|contact)((?: tower| ground)?)(?: them| him)? on the other side(?: of the runway)?,?/gi, '$1$2'], [new RegExp(`\\b(\\d{4}|${D1}(?:[ -]${D1}){3}) ?(?:z|zulu)? (?:release|wheels[- ]?up)(?: time)?\\b(?!,? ?(?:(?:time|is|at|of|now) )*(?:\\d|${D1}\\b))`, 'gi'), 'edct $1 '],
   [/\b(?:(?:it'?s|it is|that'?s|it'?ll|it will|there'?ll|gonna|going to|going|to) )*be (?:just )?(?:a|another|a few|a couple(?: of)?) (?:more )?(?:moment|minute|second|while|bit|little (?:bit|while))s?\b[^,.]*/gi, ' expect a delay '], [/\bhold short,? (?:(?:you'?re|you are|we'?re|it'?s) )?(?:waiting )?(?:on |for )(?:a |the |your )?wake(?: turbulence)?(?: restriction| separation)?/gi, 'hold for wake turbulence'],
   [/(\d{3,4}[A-Za-z]{0,2}),\s*(?=(?:0?[1-9]|[12]\d|3[0-6]) ?(?:left|right|center|[LRC])\b)/gi, '$1 then ']];      // "Delta 123, 4 left": the comma ends the flight number
-function spokenTokens(text) { for (const [a, b] of KENNEDY_SAYS) text = text.replace(a, b); text = unTug(text).replace(EDCT_SAID, ' edct ').replace(HDG_RUN, '$1 then ').replace(OVERTAKE, ' overtake').replace(/\b(giveaway|give away|give weigh|yield)( to)?\b/gi, 'give way to');
+// "BAW11J", "Speedbird 11J" or just "11J" for an aircraft that is here: the letters after a flight number are said, never read as a taxiway
+const SUF = /^([A-Z]{3})(\d+)([A-Z]{1,2})$/;
+function sufWords(text) {
+  for (const t of S.targets) { const m = t.phase !== 'gone' && SUF.exec(t.cs || ''); if (!m) continue; const say = m[3].split('').map(c => PHON[c].toLowerCase()).join(' '), tail = '0* ?' + String(+m[2]).split('').join(' ?') + ' ?' + m[3] + '\\b';
+    text = text.replace(new RegExp('\\b' + m[1] + ' ?' + tail, 'gi'), `${m[1]} ${m[2]} ${say}`); if (!RWYEND[m[2] + m[3]]) text = text.replace(new RegExp('^(\\s*(?:(?!runway|gate)[a-z]+[ ,]+){0,3})' + tail, 'i'), `$1${m[2]} ${say}`); }
+  return text;
+}
+// how many of the words from k on are the letters its callsign ends in
+function sufTaken(t, toks, k) { const m = SUF.exec(t.cs || ''); if (!m) return 0; for (let i = 0; i < m[3].length; i++) { const x = toks[k + i]; if (!x || x.w === undefined || heardLetter(x.w) !== m[3][i]) return 0; } return m[3].length; }
+function spokenTokens(text) { text = sufWords(text); for (const [a, b] of KENNEDY_SAYS) text = text.replace(a, b); text = unTug(text).replace(EDCT_SAID, ' edct ').replace(HDG_RUN, '$1 then ').replace(OVERTAKE, ' overtake').replace(/\b(giveaway|give away|give weigh|yield)( to)?\b/gi, 'give way to');
   // a taxiway written with its number, "A4", "A 4" or "a4": the letter is a letter there, never the word "a"
   text = text.replace(/\b([A-Za-z])([- ]?)(\d{1,2})\b(?!\s*(?:-|mile|o'?clock))/g, (all, l, gap, n) => (TWY_NAMES.has(l.toUpperCase() + +n) && (l < 'a' || !gap) ? ' ' + Object.keys(HEARD_LETTER).find(k => HEARD_LETTER[k] === l.toUpperCase()) + ' ' + n : all));
   // "alpha for," and "alpha fore": alpha four
@@ -6177,9 +6200,9 @@ function spokenCallsign(toks) {
     // vice's model writes numbers in words, so the flight number can run straight into the next one ("twenty three ninety nine three
     // thousand"): the number heard begins with this aircraft's
     const runOn = !!D && num.length >= 2 && D.length > num.length && D.startsWith(num);
-    const ns = !D ? 0 : num === D ? 1 : runOn ? 0.8 : (D.length >= 2 && (num.endsWith(D) || (D.endsWith(num) && 2 * num.length >= D.length))) ? 0.6 : (num.length >= 3 && lev(num, D) <= 1) ? 0.5 : 0;
+    const ns = !D ? 0 : num === D || (+num === +D && +D > 0) ? 1 : runOn ? 0.8 : (D.length >= 2 && (num.endsWith(D) || (D.endsWith(num) && 2 * num.length >= D.length))) ? 0.6 : (num.length >= 3 && lev(num, D) <= 1) ? 0.5 : 0;
     const nm = name ? Math.max(1 - lev(name, tele) / Math.max(name.length, tele.length), soundsLike(name, tele)) : 0.3;
-    if (ns > 0 || nm > 0.8) scored.push({ t, score: ns * 2 + nm - (MP.on && !covers(MP.ctl || 'host', posOf(t)) ? 0.4 : 0), ns, nm, rest: runOn && ns === 0.8 ? D.slice(num.length) : '' });
+    if (ns > 0 || nm > 0.8) scored.push({ t, score: ns * 2 + nm + (ns > 0 && sufTaken(t, toks, ni + 1) ? 0.3 : 0) - (MP.on && !covers(MP.ctl || 'host', posOf(t)) ? 0.4 : 0), ns, nm, rest: runOn && ns === 0.8 ? D.slice(num.length) : '' });
   }
   const named = scored.filter(x => name && x.nm > 0.8); if (named.length) for (let i = scored.length - 1; i >= 0; i--) if (scored[i].nm < 0.5 && scored[i].ns < 1) scored.splice(i, 1);      // "American 349" with American 394 here is not JetBlue 49
   scored.sort((x, y) => y.score - x.score);
@@ -6187,7 +6210,7 @@ function spokenCallsign(toks) {
   if (!b || b.score < 1.3 && !(b.nm > 0.8 && (!c || c.nm < 0.8)) || (c && b.score - c.score < 0.2)) return null;
   const freqNext = j => toks[j] && (toks[j].w === 'point' || (toks[j].n !== undefined && toks[j + 1] && toks[j + 1].w === 'point'));   // "ground point niner" is an instruction, not who is speaking
   if (b.rest && b.nm > 0.5) { const sd = toks[ni + 1] && SIDE[toks[ni + 1].w], r = sd && String(+b.rest) + sd; if (r && RWYEND[r]) toks.splice(ni, 2, { r }); else toks[ni] = { n: b.rest }; return { t: b.t, k: ni }; }   // the rest of that number belongs to the instruction
-  let k = ni < 0 ? 1 : ni + 1; while (toks[k] && toks[k].w && ['heavy', 'super', 'kennedy', 'ground', 'tower'].includes(toks[k].w) && !(['ground', 'tower'].includes(toks[k].w) && freqNext(k + 1))) k++;
+  let k = ni < 0 ? 1 : ni + 1; if (ni >= 0) k += sufTaken(b.t, toks, k); while (toks[k] && toks[k].w && ['heavy', 'super', 'kennedy', 'ground', 'tower'].includes(toks[k].w) && !(['ground', 'tower'].includes(toks[k].w) && freqNext(k + 1))) k++;
   return { t: b.t, k, ns: b.ns, fit: b.nm };
 }
 // Where no reading makes a route the first one stands, with two-letter names kept whole: "Kilo Echo" is KE. Only where its taxiways do not meet and those of another

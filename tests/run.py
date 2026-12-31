@@ -3,7 +3,7 @@
 import subprocess, sys, time, os
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.abspath(__file__))); os.makedirs('out', exist_ok=True)
-T = [['phrases.py'], ['answers.py'], ['phrases_parakeet.py'], ['phrases_grid.py'], ['pushbacks.py'], ['ramps.py'], ['strips.py'], ['crews.py'], ['voice.py'], ['clock.py'], ['weather.py'], ['squawks.py'], ['windows.py'], ['models.py'], ['discord.py'], ['msfs.py'], ['mbturn.py'], ['turnsgiven.py'], ['t4entry.py'], ['names.py'], ['landing.py'], ['flow.py'], ['emergencies.py'], ['rescue.py'], ['slick.py'], ['spins.py'], ['alpha.py'], ['finals.py'], ['rnav13.py'], ['nearside.py'], ['delays.py'], ['letin.py'], ['runways.py'], ['traffic.py']]
+T = [['phrases.py'], ['answers.py'], ['phrases_parakeet.py'], ['phrases_grid.py'], ['pushbacks.py'], ['ramps.py'], ['strips.py'], ['crews.py'], ['voice.py'], ['clock.py'], ['weather.py'], ['squawks.py'], ['windows.py'], ['models.py'], ['discord.py'], ['msfs.py'], ['mbturn.py'], ['turnsgiven.py'], ['t4entry.py'], ['names.py'], ['flightnumbers.py'], ['landing.py'], ['flow.py'], ['emergencies.py'], ['rescue.py'], ['slick.py'], ['spins.py'], ['alpha.py'], ['finals.py'], ['rnav13.py'], ['nearside.py'], ['delays.py'], ['letin.py'], ['runways.py'], ['traffic.py']]
 if 'full' in sys.argv: T += [['exits.py'], ['traffic.py', '--seeds', '2,3,4', '--crew'], ['controller.py', '31R/31L'], ['controller.py', '4R/4L']]
 def go(t):
     t0 = time.time(); r = subprocess.run([sys.executable, *t], capture_output=True, text=True); name = ' '.join(t); open('out/' + name.replace(' ', '_').replace('/', '-') + '.log', 'w').write(r.stdout + r.stderr)
