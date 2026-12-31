@@ -38,6 +38,12 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font:14px/1.45 "
 #vdwx code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;white-space:normal;overflow-wrap:anywhere}#vdwx p{margin:8px 0}#vdwx p.vmc b{color:#3fd13f}#vdwx p.imc b{color:#ff6b6b}
 .vdwind{display:flex;gap:14px;align-items:center}.vdwind div{display:flex;flex-direction:column;gap:3px}.vdwind span{color:#cfd8e3}.wbg{fill:#18222f;stroke:#4a5a70}.warr{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.warr.w1{stroke:#3fd13f}.warr.w2{stroke:#e6d24a}.warr.w3{stroke:#ff6b6b}.wdot{fill:#3fd13f}.wtx{fill:#e6e6e6;font-size:15px}
 #vdslide{width:250px;max-width:40vw}
+#sim.win.tabbed>.body{height:clamp(400px,calc(100vh - 240px),580px)}
+#vdday{grid-column:1/-1;min-width:0}#vdday .row{justify-content:space-between}#vdday [hidden]{display:none}#vdkey{display:flex;gap:14px}#vdkey span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:#709bd9}#vdkey .kd:before{background:#5ca861}
+#vdplot{position:relative;height:96px;margin:6px 0 24px;border-bottom:1px solid #4a5a70;cursor:pointer}#vdsvg{position:absolute;inset:0;width:100%;height:100%}#vdsvg .varr{fill:#709bd9}#vdsvg .vdep{fill:#5ca861}#vdsvg polyline{fill:none;stroke:var(--win);stroke-width:2;vector-effect:non-scaling-stroke}
+#vdgrid i{position:absolute;top:0;bottom:0;border-left:1px solid rgba(255,255,255,.13);font-style:normal;font-size:11px;line-height:1;color:var(--mute);padding-top:101px;white-space:nowrap;text-indent:-16px;pointer-events:none}
+#vdwin{position:absolute;top:0;bottom:0;background:rgba(255,255,255,.16);border-left:2px solid #fff;pointer-events:none}#vdmax{position:absolute;right:0;top:-1px;font-size:11px;color:var(--mute);pointer-events:none}#vdcur{position:absolute;top:0;bottom:0;border-left:1px dashed #fff;pointer-events:none}
+#vdtip{position:absolute;top:4px;margin:0 8px;padding:5px 8px;background:#000;border:1px solid var(--line);border-radius:3px;white-space:nowrap;pointer-events:none;z-index:1}#vdtip span{display:block}
 .win details{margin:4px 0}.win summary{background:var(--hdr);padding:3px 8px;border-radius:2px;cursor:pointer;user-select:none}.win summary:hover{background:#2d4a70}
 .win details>div{padding:6px 2px 4px 8px}
 .win label{display:flex;align-items:center;gap:8px;min-height:24px;cursor:pointer}.win label.dis{opacity:.5}
@@ -182,7 +188,10 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font:14px/1.45 "
   <i>Date</i><div class="row"><button type="button" class="pick" id="vdbtn" data-a="vd:open" aria-expanded="false"></button><button type="button" class="b" data-a="vd:refresh" title="A time whose weather suits the runways in use">Pick one that suits the runways</button></div>
   <i>Time</i><div class="row"><input type="range" id="vdslide" min="0" max="1439" aria-label="Time of day"><span id="vdtime"></span></div>
 </div>
-<div id="vdcalbox"><div id="vdcal"></div><div id="vdwx"></div></div>
+<div id="vdcalbox"><div id="vdday"><div class="row"><b id="vddayt"></b><span id="vdkey"><span class="ka" id="vdka"></span><span class="kd" id="vdkd"></span></span></div>
+<div id="vdplot"><svg id="vdsvg" preserveAspectRatio="none" aria-hidden="true"></svg><div id="vdgrid" aria-hidden="true"></div><div id="vdwin"></div><span id="vdmax"></span><div id="vdcur" hidden></div><div id="vdtip" hidden></div></div>
+<div class="row"><span id="vdnext"></span><button type="button" class="b" id="vduse" data-a="vd:use">Fly these flights</button></div></div>
+<div id="vdcal"></div><div id="vdwx"></div></div>
 <hr><table id="scenwx"></table>
 <label id="livewxopt" style="display:none"><input type="checkbox" data-o="liveWx"> With the clock on Now, use the live METAR and ATIS code (from swim.vncrcc.org)</label>
 <p class="note" id="vdnote"></p>

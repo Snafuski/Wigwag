@@ -8341,6 +8341,47 @@ function vdTarget(f) {   // a target for a flight of the schedule: its own calls
 }
 function vdCount(ms) { const f = VD.flights; if (!f) return null; let a = 0, d = 0; for (const x of f) { if (x.t < ms) continue; if (x.t >= ms + 3600e3) break; if (x.dep) d++; else a++; } return [a, d]; }
 
+// --- the day's flights as a graph under the calendar, after vice's own (cmd/vice/trafficpreview.go), but midnight to midnight: arrivals on departures, as rates an hour
+const VD_BLUR = 10, VD_PAD = 3 * VD_BLUR;   // minutes: flights come in clumps, so each minute is averaged with those around it
+let vdPlotWas = null;
+function vdFirst(ms) { const f = VD.flights; let lo = 0, hi = f.length; while (lo < hi) { const m = (lo + hi) >> 1; if (f[m].t < ms) lo = m + 1; else hi = m; } return lo; }
+function vdBetween(a, b) { const f = VD.flights, n = [0, 0]; for (let i = vdFirst(a); i < f.length && f[i].t < b; i++) n[f[i].dep ? 1 : 0]++; return n; }
+function vdPlot(day) {   // the rates for each minute of that day
+  if (vdPlotWas && vdPlotWas.day === day && vdPlotWas.f === VD.flights) return vdPlotWas;
+  const f = VD.flights, mins = Math.round((vdNextDay(day) - day) / 60e3), from = day - VD_PAD * 60e3, raw = [0, 1].map(() => new Float64Array(mins + 2 * VD_PAD));
+  for (let i = vdFirst(from); i < f.length; i++) { const m = Math.floor((f[i].t - from) / 60e3); if (m >= raw[0].length) break; raw[f[i].dep ? 1 : 0][m]++; }
+  const k = []; let sum = 0; for (let i = -VD_PAD; i <= VD_PAD; i++) { const v = Math.exp(-0.5 * (i / VD_BLUR) ** 2); k.push(v); sum += v; }
+  const [arr, dep] = raw.map(r => Array.from({ length: mins }, (_, m) => { let v = 0; for (let i = 0; i < k.length; i++) v += k[i] * r[m + i]; return 60 * v / sum; }));
+  let peak = 0; for (let m = 0; m < mins; m++) peak = Math.max(peak, arr[m] + dep[m]);
+  return vdPlotWas = { day, f, mins, arr, dep, max: Math.max(20, 20 * Math.ceil(peak / 20)), n: vdBetween(day, vdNextDay(day)) };
+}
+const vdN = (n, one) => `${n.toLocaleString('en-US')} ${one}${n === 1 ? '' : 's'}`;
+const vdSum = day => { const n = vdBetween(day, vdNextDay(day)); return n[0] + n[1] ? `${vdN(n[0], 'arrival')}, ${vdN(n[1], 'departure')}` : 'No flights in vice\'s data'; };
+function vdGraph(day, now) {
+  const q = vdParts(day + 12 * 3600e3), date = new Date(Date.UTC(q.year, q.month - 1, q.day)).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+  const P = VD.flights && vdPlot(day), any = P && P.n[0] + P.n[1] > 0; $('vdplot').hidden = $('vdkey').hidden = !any; $('vduse').hidden = !any || VD.traffic === 'hist';
+  $('vddayt').textContent = any ? `Traffic on ${date}` : VD.flights ? `vice has no ${RN} flights for ${date}: with real flights, nobody would come.` : 'To see the day\'s traffic here, start vice once so that it downloads its flights.'; if (!any) { $('vdnext').textContent = ''; return; }
+  const key = day + '|' + P.n + '|' + P.max; if ($('vdplot').dataset.k !== key) {
+    $('vdplot').dataset.k = key; vdHover(null);
+    const y = v => (100 - 100 * v / P.max).toFixed(2), top = P.arr.map((a, m) => a + P.dep[m]), line = a => a.map((v, m) => `${m},${y(v)}`).join(' '), end = P.mins - 1;
+    let g = ''; for (let h = 3; h < 24; h += 3) g += `<i style="left:${(100 * (vdInstant(q.year, q.month, q.day, h) - day) / 60e3 / P.mins).toFixed(3)}%">${vdP2(h)}:00</i>`;
+    $('vdsvg').setAttribute('viewBox', `0 0 ${end} 100`);
+    $('vdsvg').innerHTML = `<polygon class="vdep" points="0,100 ${line(P.dep)} ${end},100"/><polygon class="varr" points="${line(P.dep)} ${top.map((v, m) => `${m},${y(v)}`).reverse().join(' ')}"/><polyline points="${line(P.dep)}"/>`;
+    $('vdgrid').innerHTML = g; $('vdmax').textContent = P.max + ' an hour'; $('vdka').textContent = vdN(P.n[0], 'arrival'); $('vdkd').textContent = vdN(P.n[1], 'departure');
+  }
+  const w = $('vdwin'), m0 = (now - day) / 60e3; w.style.left = (100 * m0 / P.mins).toFixed(3) + '%'; w.style.width = (100 * Math.min(120, P.mins - m0) / P.mins).toFixed(3) + '%';
+  const n = vdBetween(now, now + 7200e3); $('vdnext').textContent = `Next 2 hours from ${vdLabel(now, true)}: ${vdN(n[0], 'arrival')}, ${vdN(n[1], 'departure')}.`;
+}
+function vdMinute(e) { const r = $('vdplot').getBoundingClientRect(), n = vdPlotWas.mins; return Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left) / r.width * n))); }
+function vdHover(e) {   // under the mouse: the time, the rate there and what the next quarter hour really brings
+  const l = $('vdcur'), b = $('vdtip'); l.hidden = b.hidden = !e; if (!e) return;
+  const P = vdPlotWas, m = vdMinute(e), t = P.day + m * 60e3, n = vdBetween(t, t + 900e3), x = 100 * m / P.mins; l.style.left = x + '%';
+  b.style.left = x < 50 ? x + '%' : ''; b.style.right = x < 50 ? '' : (100 - x) + '%';
+  b.innerHTML = `<b>${vdLabel(t, true)}</b><span>${Math.round(P.arr[m])} in, ${Math.round(P.dep[m])} out an hour</span><span>Next 15 min: ${n[0]} in, ${n[1]} out</span>`;
+}
+$('vdplot').addEventListener('pointermove', vdHover); $('vdplot').addEventListener('pointerleave', () => vdHover(null));
+$('vdplot').addEventListener('click', e => vdSlide(Math.min(vdPlotWas.mins - 5, 5 * Math.round(vdMinute(e) / 5))));
+
 // --- the window
 function vdShow() {
   const el = $('vdnote'); if (!el) return;
@@ -8371,8 +8412,9 @@ function vdPopup() {
   let h = `<div class="vdnav"><button type="button" class="b" data-a="vd:prev"${before ? ' disabled' : ''} aria-label="Previous month">‹</button><b>${new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-US', { month: 'long', timeZone: 'UTC' })} ${y}</b><button type="button" class="b" data-a="vd:next"${after ? ' disabled' : ''} aria-label="Next month">›</button></div><div class="vdcal">`;
   for (const w of ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']) h += `<i>${w}</i>`;
   for (let k = 0; k < lead; k++) h += '<span></span>';
-  for (let d = 1; d <= nd; d++) { const day = vdInstant(y, m, d), ok = VD.days.includes(day), s = ok ? vdDayStatus(day) : -1; h += `<button type="button" data-a="vd:day" data-d="${day}" class="${['vmc', 'imc', 'mix'][s] || ''}${day === sel && VD.start ? ' sel' : ''}"${ok ? '' : ' disabled'} aria-label="${d}${ok ? [', VMC all day', ', IMC all day', ', VMC and IMC'][s] || '' : ', no weather'}">${d}</button>`; }
+  for (let d = 1; d <= nd; d++) { const day = vdInstant(y, m, d), ok = VD.days.includes(day), s = ok ? vdDayStatus(day) : -1; h += `<button type="button" data-a="vd:day" data-d="${day}" class="${['vmc', 'imc', 'mix'][s] || ''}${day === sel && VD.start ? ' sel' : ''}"${ok ? '' : ' disabled'} aria-label="${d}${ok ? [', VMC all day', ', IMC all day', ', VMC and IMC'][s] || '' : ', no weather'}"${ok && VD.flights ? ` title="${vdSum(day)}"` : ''}>${d}</button>`; }
   if (VD.calWas !== h) { VD.calWas = h; $('vdcal').innerHTML = h + '</div>'; }
+  if (VD.start) vdGraph(sel, now);
   const r = VD.start ? vdAt(now) : null, raw = r ? r.raw : '', esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   if (!r) { $('vdwx').innerHTML = '<p class="note">Pick a day. Green days are VMC all day, red days IMC all day, yellow days both; grey days have no weather.</p>'; return; }
   const vmc = mVMC(raw), vis = mVis(raw), ceil = mCeil(raw), w = mWind(raw), cond = mConditions(raw);
@@ -8386,6 +8428,7 @@ function vdPopup() {
 function vdClick(a, el) {
   if (a === 'vd:open') { VD.cal = !VD.cal; VD.month = null; vdShow(); }
   else if (a === 'vd:refresh') vdRefresh();
+  else if (a === 'vd:use') { const r = document.querySelector('input[name="vdsrc"][value="hist"]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
   else if (a === 'vd:folder') $('vdfolder').click();
   else if (a === 'vd:prev' || a === 'vd:next') { const k = VD.month[0] * 12 + VD.month[1] - 1 + (a === 'vd:next' ? 1 : -1); VD.month = [Math.floor(k / 12), k % 12 + 1]; vdPopup(); }
   else if (a === 'vd:day') { const day = +el.dataset.d, p = vdParts(VD.start ? vdNow() : day + 12 * 3600e3), q = vdParts(day + 12 * 3600e3), m = VD.month; vdSet(vdInstant(q.year, q.month, q.day, p.hour, p.minute)); VD.month = m; vdShow(); }

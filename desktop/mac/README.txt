@@ -379,6 +379,10 @@ Date and time (vice's data)
   day, and "That day's real flights" under Traffic makes the traffic that day's real schedule at Kennedy. vice has to have been
   run once on the computer so that its data is there. The times on the flight strips, EDCTs and releases go
   along with the clock; a time you wrote on a strip yourself stays. Strips are in UTC, the slider in local time.
+  Above the calendar is the traffic of the day you pick, midnight to midnight: arrivals (blue) on top of departures
+  (green), as a rate an hour. The light band is the two hours from the time you have set. Point at the graph for the numbers
+  there, or click it to start at that time. Point at a day in the calendar for its totals. "Fly these flights" makes
+  them the traffic. A few days are missing from vice's data, and some are very quiet, such as in a snow storm.
 
 Recognition with vice's model
   Where vice is installed, the app listens with vice's own recognition model (ggml-rasr-parakeet-v1-q8_0.bin
