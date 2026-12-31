@@ -126,6 +126,8 @@ The full manual comes with each kit: [Windows](desktop/windows/README.txt) · [M
 
 Add `full` to the second command to run the slow tests too. `sim/airports/KJFK-MSFS`, both `map.json` files and `desktop/app/web/index.html` are written by the build, so change their sources instead.
 
+Bug reports and changes are welcome: see [Contributing](CONTRIBUTING.md).
+
 ## Credits
 
 - **Map:** FAA airport diagram and terminal charts. Building outlines and service roads © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database License.
