@@ -27,7 +27,7 @@
   "notFor": {"land":{"A388":["31R"]},"depart":{"A388":["13L"]}},
   "departPreferred": {"13L":"13R","31R":"31L"}
  },
- "taxi": {"clockwise":"A","counterclockwise":"B","rampEntries":"^A\\d+$","usualEntries":{"T4":["A10","A11","A12"]}},
+ "taxi": {"clockwise":"A","counterclockwise":"B","rampEntries":"^A\\d+$","usualEntries":{"T4":["A10","A11","A12"]},"nearEntries":{"A8":["T4:3","T4:5","T4:7","T4:7A","T4:7B","T4:9","T4:10","T4:11","T4:12","T4:14","T4:15","T4:16"]}},
  "terminals": {
   "T1": {"kind":"passenger","say":"Terminal 1"},
   "T4": {"kind":"passenger","say":"Terminal 4"},

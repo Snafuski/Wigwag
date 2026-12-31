@@ -50,7 +50,8 @@ airport.json
   runways.notFor       runways a type does not use, for landing and for departure
   runways.departPreferred   {"13L": "13R"}: with both departing, 13R is planned rather than 13L
   taxi                 the two taxiways that go round the terminals, one way each; the names of the ramp entrances (a pattern);
-                       the entrances a terminal's arrivals normally use
+                       the entrances a terminal's arrivals normally use (usualEntries), and one more for the gates right
+                       beside it (nearEntries)
   terminals            every terminal, cargo ramp and hangar on the map: its kind (passenger, cargo, hangar, general) and how it is said
                        "closed": the date it closed. The building stays on the map, but nothing is sent to its gates
   defaultTerminal, overflowTerminals, cargoRamp

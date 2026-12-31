@@ -282,10 +282,12 @@ function dijkstra(src, isTarget, edgeOk, cost, flow) {
 let NOHVY = null;
 // Stands with one way out of the ramp (the south side of Terminal 5 leaves at A7): the lanes their departures never use.
 // The ways into the ramps that have a name (A7, A8, A10 ...). A clearance that ends with one means that one. Terminal 4's flights come in
-// at A10, A11 or A12 unless told otherwise, and of those not at one that is busy when they are cleared, where there is another.
+// at A10, A11 or A12 unless told otherwise (or their gate is beside A8), and of those not at one that is busy when they are cleared, where there is another.
 const ENTRY_NAME = new RegExp((INFO.taxi || {}).rampEntries || '^$');
 let ENTRYSHUT = null; const ENTRY_EDGES = {}; for (const e of G.edges) if (e.kind === 'lane' && ENTRY_NAME.test(e.name || '')) (ENTRY_EDGES[e.name] = ENTRY_EDGES[e.name] || new Set()).add(e.i);
-const ENTRY_USUAL = (INFO.taxi || {}).usualEntries || {};
+const ENTRY_USUAL = (INFO.taxi || {}).usualEntries || {}, ENTRY_NEAR = (INFO.taxi || {}).nearEntries || {};
+// the entries open to a flight for this gate: its terminal's usual ones, and one more for the gates right beside it (A8 for Terminal 4's gates 3 to 16)
+const usualFor = g => { const u = g && ENTRY_USUAL[g.term]; if (!u) return u; const near = Object.keys(ENTRY_NEAR).filter(nm => ENTRY_EDGES[nm] && !u.includes(nm) && ENTRY_NEAR[nm].includes(g.id)); return near.length ? [...near, ...u] : u; };
 const entryOf = r => { const pts = r.kinds || r.pathKinds || [], nm = r.names || r.pathNames || []; for (let k = 1; k < pts.length; k++) if (pts[k] === 'lane' && pts[k - 1] === 'twy') { for (let j = k; j >= Math.max(0, k - 12); j--) if (ENTRY_EDGES[nm[j]]) return nm[j]; for (let j = k; j < Math.min(k + 12, nm.length); j++) if (ENTRY_EDGES[nm[j]]) return nm[j]; return nm[k - 1] || ''; } return ''; };
 const entrySaid = via => { for (let k = (via || []).length - 1; k >= 0; k--) if (ENTRY_EDGES[via[k]]) return via[k]; return null; };
 // somebody is held there already, or is coming out that way
@@ -1042,6 +1044,11 @@ function sayFlight(num) {
   return (a < 10 ? sayDigits(s.slice(0, 2)) : sayPair(a)) + ' ' + sayPair(b);
 }
 const sayRunway = id => id.replace(/^(\d{1,2})([LRC]?)$/, (m, n, side) => sayDigits(n) + (side ? ' ' + { L: 'left', R: 'right', C: 'center' }[side] : ''));
+// Radio names the voice's own spelling rules get wrong, written the way they sound. For the voice only: the screen and the recognition keep the real names.
+// Checked against the CMU Pronouncing Dictionary and vice's sayairline.json where they have the name.
+const SAY_AS = { Abex: 'Eigh bex', Avianca: 'Ahviyonka', Lufthansa: 'Looft hahnza', Qantas: 'Quantus', Cathay: 'Kuh thay', Emirates: 'Emmer its', Galapagos: 'Guh lah puh gohs', Egyptair: 'Egypt air', Maroc: 'Ma rock',
+  Nippon: 'Nip pon', Saudia: 'Saudi ah', Aeroenlaces: 'Aero en lahsess', Itarrow: 'Eet arrow', Israir: 'Izz rare', Xiamen: 'Shyah men', Azores: 'A zores', Chronos: 'Krone oss' };
+const SAY_RE = new RegExp('\\b(' + Object.keys(SAY_AS).join('|') + ')\\b', 'gi'), SAY_LOW = Object.fromEntries(Object.entries(SAY_AS).map(([k, v]) => [k.toLowerCase(), v]));
 function sayText(text) {
   let s = text;
   s = s.replace(/\b(\d{1,2}[LRC]?)\s*[\/-]\s*\d{1,2}[LRC]?\b/g, '$1');                         // "4L/22R": the pilot names one end
@@ -1061,6 +1068,7 @@ function sayText(text) {
   s = s.replace(/\b(\d{1,2})([LRC])\b/g, (m, n, side) => sayRunway(n + side));
   s = s.replace(/\b(\d+)\b/g, (m, n) => n.length > 2 ? sayDigits(n) : +n < 10 ? DIGIT[+n].replace('niner', 'nine') : sayPair(+n));
   s = s.replace(/\b[A-Z]{2,}\b/g, w => w.toLowerCase());                                            // ALPHA, KILO ECHO
+  s = s.replace(SAY_RE, w => SAY_LOW[w.toLowerCase()]);
   return s.replace(/\s+/g, ' ').trim();
 }
 // One voice per aircraft for the whole session, drawn from its airline's own voices, as vice hands them out (sim/voices.go): each group
@@ -3522,7 +3530,7 @@ function otherGate(t, o) {
 // Held at its entrance for one that cannot come out either (the queue behind it stands across that one's way, or it has not moved for minutes): ramp takes it
 // at another entrance that is open, if there is one along its way, and the crew asks you for it. "Approved", "continue" or a taxi clearance by that entrance does it.
 function rampAltFor(t) {
-  const usual = ENTRY_USUAL[t.gateDest && t.gateDest.term]; if (!usual || !t.path) return null; const here = t.pathNames[t.pi] || '', tries = [];
+  const usual = usualFor(t.gateDest); if (!usual || !t.path) return null; const here = t.pathNames[t.pi] || '', tries = [];
   for (const nm of usual) { if (nm === t.entry || !ENTRY_EDGES[nm]) continue; for (const via of [[here, nm], [nm]]) { if (!via[0]) continue; const spec = { kind: 'gate', gate: t.gateDest, via, holds: [], cross: [] }, stop = t.stopReason; let q; try { q = buildTaxi(t, spec); } catch (e) { q = null; }
     t.stopReason = stop; if (!q || q.err || !q.ahead || againstRing(q) > 350) continue; const c = Object.assign(Object.create(Object.getPrototypeOf(t)), t); setPath(c, q); if (rampBlocker(c)) continue; tries.push({ nm, via, L: c.pathCum ? c.pathCum[0] : 0 }); break; } }
   return tries.sort((a, b) => a.L - b.L)[0] || null;
@@ -5671,6 +5679,9 @@ for (const kv of '2:Two|3A:Three Alpha|3B:Three Bravo|3C:Three Charlie|3D:Three 
 Object.assign(CALLSIGN_SAY, { DAL: 'Delta', JBU: 'JetBlue', AAL: 'American', EDV: 'Endeavor', RPA: 'Brickyard', BAW: 'Speedbird', VIR: 'Virgin', AFR: 'Air France', DLH: 'Lufthansa', UAE: 'Emirates', KAL: 'Korean Air', ASA: 'Alaska', EIN: 'Shamrock', ANA: 'All Nippon', CPA: 'Cathay', CFG: 'Condor', ETH: 'Ethiopian', ICE: 'Iceair' });
 // every airline's radio callsign, from vice's airline table, so both programs say the same names
 for (const kv of (AP.telephony || '').split('|')) { const i = kv.indexOf(':'); if (i > 0) CALLSIGN_SAY[kv.slice(0, i)] = kv.slice(i + 1); }
+// not in that table, or changed since: FAA Order JO 7340.2, chapter 3
+Object.assign(CALLSIGN_SAY, { ISR: 'Israir', ADB: 'Antonov Bureau', AZG: 'Silk West', CHG: 'Challenge', CLU: 'Firebird', CVK: 'Cargo Line', HYM: 'Sky Moldova', MSX: 'Egyptair Cargo', NOS: 'Moonflower', PGN: 'Peregrine', WAL: 'Doral', WGN: 'Western Global',
+  UZB: 'Uzbek', BCS: 'Postman', LNE: 'Aerolane', GLO: 'Gol Transporte' });
 CALLSIGN_SAY.TUG = 'Tug';
 const airlineSay = o => CALLSIGN_SAY[o.al] || o.al || 'traffic';
 // the route words after the destination: taxiways, X <rwy> crossings, HS <twy|rwy> hold shorts
@@ -5802,9 +5813,12 @@ function buildTaxi1(t, spec) {
 }
 function buildTaxi12(t, spec) {      // one that ended up where its usual way out cannot be reached leaves by whichever way there is
   if (spec.kind === 'gate' && t.role === 'arr' && !t.rampIs) {
-    const nm = entrySaid(spec.via), usual = ENTRY_USUAL[spec.gate && spec.gate.term], go = keep => { ENTRYSHUT = keep && shutOthers(keep); try { return buildTaxi11(t, spec); } finally { ENTRYSHUT = null; } };
+    const nm = entrySaid(spec.via), usual = usualFor(spec.gate), go = keep => { ENTRYSHUT = keep && shutOthers(keep); try { return buildTaxi11(t, spec); } finally { ENTRYSHUT = null; } };
     if (nm) { const r = go([nm]); if (!r.err || !usual) return r.err ? go(null) : r; const ok = usual.find(n => n !== nm && !go([n]).err); return { ...r, say: `we can't get to our gate from ${phon(nm)}${ok ? `, we'd need ${phon(ok)}` : ''}` }; }
-    if (usual) { const open_ = usual.filter(n => !entryBusy(n, t)); if (open_.length < usual.length) { const q = go(usual); if (!q.err && canGoIn(t, q)) return q; } let r = open_.length && open_.length < usual.length ? go(open_) : null; if (!r || r.err || againstRing(r) > 350) { const r0 = go(usual); if (!r || r.err || r0.err || againstRing(r0) < againstRing(r) - 100) r = r0; } if (!r.err) return r; }
+    const byUsual = usual => { const open_ = usual.filter(n => !entryBusy(n, t)); if (open_.length < usual.length) { const q = go(usual); if (!q.err && canGoIn(t, q)) return q; } let r = open_.length && open_.length < usual.length ? go(open_) : null; if (!r || r.err || againstRing(r) > 350) { const r0 = go(usual); if (!r || r.err || r0.err || againstRing(r0) < againstRing(r) - 100) r = r0; } return r; };
+    if (usual) { const far = ENTRY_USUAL[spec.gate.term], ft = z => z.pts.reduce((L, p, k) => k ? L + V.dist(z.pts[k - 1], p) : 0, 0); let r = far.length < usual.length ? go(usual) : byUsual(usual);      // one pushing by A8 now will be gone by the time it is there: if not, it waits or asks for another way in
+      if (far.length < usual.length && (r.err || !far.includes(entryOf(r)))) { const q = byUsual(far); if (!q.err && (r.err || againstRing(r) > 250 || ft(q) < ft(r))) r = q; }      // by A8 already: it does not turn back for it
+      if (!r.err) return r; }
   }
   const r = buildTaxi11(t, spec); if (!r || !r.err || ANYWAY || t.role !== 'dep' || !t.gate || !t.gate.exitVia) return r;
   ANYWAY = true; try { const q = buildTaxi11(t, spec); return q && !q.err ? q : r; } finally { ANYWAY = false; }

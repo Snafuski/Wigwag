@@ -193,6 +193,8 @@ Gates
   Crews do not call you about their gate. It is in block 10 of the arrival's flight strip, on amber while something is
   still standing on it. If it is still taken as the arrival nears the ramp, ramp gives it another one and the strip changes.
   Ramp lets an arrival in as soon as it can be on its stand, or past, before an aircraft that is pushing or coming out gets in its way.
+  Terminal 4's arrivals come in at A10, A11 or A12, and those for gates 3, 5, 7, 7A, 7B, 9 to 12 and 14 to 16 at A8, unless you say
+  otherwise. One that has gone by A8 already comes in at A10.
 
 Windows on another screen
   The arrow button in a window's title bar moves it into a window of its own that you can put on a second screen. The
@@ -270,6 +272,7 @@ Voices
   before a pilot answers. Voices run on this
   Mac, with no internet needed after the build. Each aircraft keeps one voice. Voices are skipped while
   the sim runs faster than 2X.
+  Airline radio names follow FAA Order JO 7340.2. The ones the voice would mispronounce, such as Lufthansa or Qantas, are spelled for it as they sound.
 
 Speaking to pilots
   You do not have to use exact phraseology: the app goes by what the words sound like as well as how they
