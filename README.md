@@ -31,9 +31,31 @@ Kennedy is the only airport so far.
 
 ## Get it running
 
-There is no ready-made download yet. You make the kit from this source, then the kit builds the app.
+**[Download for Windows](https://github.com/Snafuski/Wigwag/releases/download/v0.2.0/Wigwag-windows.zip)** · **[Download for Mac](https://github.com/Snafuski/Wigwag/releases/download/v0.2.0/Wigwag-mac.zip)** · [All releases](https://github.com/Snafuski/Wigwag/releases)
 
-### 1. Make the kit
+The download is a small kit that builds the app on your computer.
+
+| | Windows | Mac |
+|---|---|---|
+| **Needs** | Windows 10 (1803 or later) or 11, 64 bit | macOS 13 or later |
+| **Downloads** | About 520 MB | About 500 MB |
+| **Free disk space** | About 1.5 GB | About 1.3 GB |
+
+**Windows**
+
+1. Unzip `Wigwag-windows.zip`.
+2. Double click `build-windows.cmd`. If Windows warns you, choose **More info**, then **Run anyway**.
+3. When it says Done, open the new `Wigwag` folder and run `Wigwag.exe`.
+
+**Mac**
+
+1. Unzip `Wigwag-mac.zip` and open Terminal.
+2. Type `bash` and a space, drag `build-mac.command` into the window, and press Return.
+3. When it says Done, open `Wigwag.app`.
+
+The app is not signed, so your computer may warn you the first time.
+
+### Make the kits from source
 
 On a Mac or Linux, with Python 3.9 or later and Node 18 or later:
 
@@ -50,28 +72,6 @@ cd Wigwag && ./setup.sh
 ```
 
 This puts `Wigwag windows.zip` and `Wigwag mac.zip` in the `kits` folder.
-
-### 2. Build the app
-
-| | Windows | Mac |
-|---|---|---|
-| **Needs** | Windows 10 (1803 or later) or 11, 64 bit | macOS 13 or later |
-| **Downloads** | About 520 MB | About 500 MB |
-| **Free disk space** | About 1.5 GB | About 1.3 GB |
-
-**Windows**
-
-1. Unzip `Wigwag windows.zip`.
-2. Double click `build-windows.cmd`. If Windows warns you, choose **More info**, then **Run anyway**.
-3. When it says Done, open the new `Wigwag` folder and run `Wigwag.exe`.
-
-**Mac**
-
-1. Unzip `Wigwag mac.zip` and open Terminal.
-2. Type `bash` and a space, drag `build-mac.command` into the window, and press Return.
-3. When it says Done, open `Wigwag.app`.
-
-The app is not signed, so your computer may warn you the first time.
 
 ### Just want a look?
 
