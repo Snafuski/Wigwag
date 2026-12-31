@@ -5244,6 +5244,8 @@ for (let more = true, n = 0; more && n < 12; n++) { more = false;
     const away = o.cw === (at === o.a);      // clockwise is away from this junction along the other piece, so it is towards it along this one
     e.cw = (at === e.a) ? !away : away; more = true; break; } }
 const spotTurns = (p, came) => { let h = came, c = 0; for (const l of p) { const d = edgeDirs(G.edges[l.ei], l.from); if (h !== null && Math.abs(angDiff(h, d[0])) > SPOT) c++; h = d[1]; } return c; };
+// the same without the last part, inside the ramp: how sharply it swings onto its stand says nothing about the turn it was given out on the taxiway
+const twyPart = p => { let k = p.length; while (k > 0 && G.edges[p[k - 1].ei].kind !== 'twy') k--; return p.slice(0, k); };
 function wayTo(src, isTarget, edgeOk, cost, flow) {
   const p = dijkstra(src, isTarget, edgeOk, cost, flow); if (!p || !p.length || !spotTurns(p, CAME)) return p;
   const q = dijkstraTurns(src, isTarget, edgeOk, cost, flow, CAME); return q && spotTurns(q, CAME) < spotTurns(p, CAME) ? q : p;
@@ -5307,7 +5309,7 @@ function turnWay(src, via, isTarget) {
     const L = [...p, { from, ei: e.i }], d = angDiff(h0, edgeDirs(e, from)[1]); if (len(p) > 900 || spotTurns(L, h0) || Math.abs(d) < 20 || (d > 0) !== (dir === 'R')) continue; C.push({ L, n: len(p) }); }
   C.sort((a, b) => a.n - b.n); const rest = via.slice(via.indexOf(name));
   for (const c of C.slice(0, 3)) { const l = c.L[c.L.length - 1], end = edgeOther(G.edges[l.ei], l.from), out = edgeDirs(G.edges[l.ei], l.from)[1];
-    for (const v of rest.length > 1 ? [rest] : [rest, []]) { CAME = out; let q; try { q = isTarget(end) ? { legs: [] } : planRoute0(end, v, isTarget); if (q.err || (q.legs.length && q.legs[0].ei === l.ei) || spotTurns(q.legs, out)) continue; CAME = h0; q = planRoute0(src, via, isTarget, [...c.L, ...q.legs]); } finally { CAME = was; } if (!q.err) return q; } }
+    for (const v of rest.length > 1 ? [rest] : [rest, []]) { CAME = out; let q; try { q = isTarget(end) ? { legs: [] } : planRoute0(end, v, isTarget); if (q.err || (q.legs.length && q.legs[0].ei === l.ei) || spotTurns(twyPart(q.legs), out)) continue; CAME = h0; q = planRoute0(src, via, isTarget, [...c.L, ...q.legs]); } finally { CAME = was; } if (!q.err) return q; } }
   return { err: 'NO SUCH TURN', say: `that turn, we don't see that, can you confirm` };
 }
 let KEEPWAY = false;      // the way that keeps to what was said, however much longer
@@ -10798,7 +10800,8 @@ function buildTaxi11(t, spec) {
   }
   // off the runway and stopped part way along the exit taxiway: on from the junction ahead
   if (!route && t.phase === 'clear' && t.exMid) {
-    const fs = forwardStart(t); if (fs.from >= 0) { CAME = cameTo(t, fs); BLOCK = fs.block; const r = planRoute(fs.from, spec.via || [], isT); BLOCK = null; if (!r.err) { const ld = fs.lead || []; r.pts.unshift(t.pos.slice(), ...ld); r.names.unshift(t.exitName || '', ...ld.map(() => t.exitName || '')); r.kinds.unshift('twy', ...ld.map(() => 'twy')); r.ahead = true; route = r; } }
+    const fs = forwardStart(t); for (const bk of [fs.block, fs.tight]) if (!route && fs.from >= 0) { CAME = cameTo(t, fs); BLOCK = bk; const r = planRoute(fs.from, spec.via || [], isT); BLOCK = null;      // (the line in to its own gate can be one of those behind it)
+      if (!r.err) { const ld = fs.lead || []; r.pts.unshift(t.pos.slice(), ...ld); r.names.unshift(t.exitName || '', ...ld.map(() => t.exitName || '')); r.kinds.unshift('twy', ...ld.map(() => 'twy')); r.ahead = true; route = r; } }
   }
   CAME = null; if (!route) route = planRoute(from, spec.via || [], isT);
   } finally { CAME = null; AGAINST = null; NOHVY = null; EXITSHUT = null; if (atShut) ENTRYSHUT = null; }
@@ -10834,7 +10837,7 @@ const saidTurnsNow = t => (t.saidTurns && t.saidAt === S.t ? t.saidTurns : null)
 function turnTaken(t, route, nm, dir) {
   if (!dir) return false; if (!route || !route.pts || nm[0] === '@') return true;
   const P = route.pts, k = route.names.findIndex((x, i) => x === nm && (i === 0 || route.names[i - 1] !== nm)); if (k < 0) return true;
-  let a = 0, i = k; while (i > 0 && a < 160) { a += V.dist(P[i], P[i - 1]); i--; } let b = 0, j = k; while (j < P.length - 1 && b < 260) { b += V.dist(P[j], P[j + 1]); j++; }
+  let a = 0, i = k; while (i > 0 && a < 160) { a += V.dist(P[i], P[i - 1]); i--; } let b = 0, j = k; while (j < P.length - 1 && b < 260 && (b < 60 || route.names[j])) { b += V.dist(P[j], P[j + 1]); j++; }      // not on into the ramp: that is not the turn
   const da = angDiff(a < 30 ? t.hdg : hdgOf(V.sub(P[k], P[i])), hdgOf(V.sub(P[j], P[k]))); return Math.abs(da) < 20 || (da > 0) === (dir === 'R');
 }
 // "Hold short of Bravo", "cross two two right" to an arrival that is only just off and has no route yet: it is told how far to go, not the whole way in.
