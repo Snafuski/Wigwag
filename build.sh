@@ -8,6 +8,6 @@ cp sim/wigwag_app.html desktop/app/web/index.html
 cp -R sim/airports/. desktop/app/airports/
 [ "${1:-}" = "kits" ] || { echo "Built. Web page: sim/asdex_jfk.html. For the kits: ./build.sh kits"; exit 0; }
 mkdir -p kits
-for k in mac windows; do D="kits/Wigwag $k"; mkdir -p "$D/app"; cp -R desktop/app/. "$D/app/"; cp -R "desktop/$k/." "$D/"
+for k in mac windows; do D="kits/Wigwag $k"; mkdir -p "$D/app"; cp -R desktop/app/. "$D/app/"; cp -R "desktop/$k/." "$D/"; cp LICENSE "$D/LICENSE.txt"
   (cd kits; rm -f "$k.new.zip"; zip -qry -X "$k.new.zip" "Wigwag $k"; mv -f "$k.new.zip" "Wigwag $k.zip"); done
 echo "Kits: kits/Wigwag mac.zip, kits/Wigwag windows.zip"

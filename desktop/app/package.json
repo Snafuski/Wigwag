@@ -4,6 +4,7 @@
   "version": "0.2.0",
   "description": "Wigwag: ground and tower simulator with an ASDE-X style display",
   "main": "main.js",
+  "license": "GPL-3.0-only",
   "private": true,
   "dependencies": {
     "sherpa-onnx-node": "1.12.40"

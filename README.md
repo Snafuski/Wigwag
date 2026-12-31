@@ -137,6 +137,8 @@ Bundled components keep their own licenses, found beside them in the source.
 
 ## License
 
-No license has been chosen yet. Until one is, please ask before reusing the code.
+Copyright © 2026 Snafuski. Wigwag is free software under the [GNU General Public License, version 3](LICENSE). You can use, change and share it, but if you pass on a version of it, you have to share its source under the same license. It comes with no warranty.
+
+The OpenStreetMap data and the bundled components keep their own licenses, as listed under [Credits](#credits).
 
 Wigwag is for entertainment, not for real air traffic control or training. It is not affiliated with the FAA, the Port Authority of New York and New Jersey, or vice.
