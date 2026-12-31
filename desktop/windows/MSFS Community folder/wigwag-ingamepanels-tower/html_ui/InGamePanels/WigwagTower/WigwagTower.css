@@ -1,0 +1,8 @@
+#ww { display: flex; flex-direction: column; padding: 1vh; color: #fff; font-size: 1.7vh; overflow: auto; height: 100%; box-sizing: border-box; }
+#ww p { margin: 0 0 1vh 0; line-height: 1.35; }
+#ww .row { display: flex; flex-direction: row; }
+#ww button { flex: 1 1 auto; margin: 0.3vh; padding: 0.9vh; font-size: 1.7vh; color: #fff; background: #24476f; border: 1px solid #4c7fb8; border-radius: 0.4vh; pointer-events: auto; }
+#ww button:hover { background: #3264a0; }
+#ww button.off { opacity: 0.4; }
+#wwIn { display: none; flex-direction: column; }
+#wwIn.show { display: flex; }

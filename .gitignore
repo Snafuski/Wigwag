@@ -1,0 +1,9 @@
+.venv/
+node_modules/
+!desktop/app/node_modules/
+kits/
+tests/out/
+__pycache__/
+.DS_Store
+cab/cab.bundle.js
+*.part

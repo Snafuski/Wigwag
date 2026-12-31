@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SimBase.Document Type="InGamePanels" version="1.0">
+    <Filename>InGamePanel_WigwagTower.spb</Filename>
+    <InGamePanels.InGamePanelDefinition
+        id="PANEL_WIGWAG_TOWER"
+        Name="Wigwag Tower"
+        url="html_ui/InGamePanels/WigwagTower/WigwagTower.html"
+        resizeDirections="Both"
+        minWidth="16"
+        minHeight="16"
+        defaultWidth="22"
+        defaultHeight="34"
+        defaultTop="10"
+        defaultRight="2"
+        icon="ICON_TOOLBAR_WIGWAG_TOWER"
+        buttonVisible="true"
+    >
+    </InGamePanels.InGamePanelDefinition>
+</SimBase.Document>

@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wigwag</title>
+<meta name="claude:search" content="Wigwag, a practice simulator of an ASDE-X airport surface radar display, starting with JFK, for ground and tower control. Aircraft land and taxi on a top-down airport map with green data blocks, a button bar across the top and a typed command line. You clear aircraft to land, taxi, cross runways, line up and take off, while runway safety alerts flash and sound. Like a tower cab scope or an air traffic control game.">
+<style>
+:root{color-scheme:dark;--g:#4ede4e;--panel:#1b1f22;--ink:#e6e6e6;--mute:#9aa3a8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:14px/1.45 "DejaVu Sans Mono",Menlo,Consolas,monospace;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+:root{--bar:#1d1d1f;--win:#0f1012;--title:#294a7a;--hdr:#22364f;--line:#3b3f46;--blue:#4296fa}
+#wrap{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr)}
+#scope{width:100%;height:100%;display:block;cursor:crosshair}
+/* the bar along the top: small icon buttons, as in vice */
+#top{display:flex;gap:1px;align-items:center;height:27px;padding:0 4px;background:var(--bar);border-bottom:4px solid #000}
+#top button{display:grid;place-items:center;width:26px;height:22px;padding:0;color:#e9e9e9;background:none;border:0;border-radius:3px;cursor:pointer}
+#top button:hover{background:#3a3a3e}#top button:focus-visible{outline:1px solid var(--blue)}
+#top button.on{color:#62d262}#top button:disabled{opacity:.35;cursor:default}#top button:disabled:hover{background:none}
+#top .sp{flex:1}#tlink{font-size:11.5px;color:var(--mute);white-space:nowrap;padding-right:8px}
+/* floating windows */
+.win{position:fixed;display:none;background:var(--win);border:1px solid var(--line);border-radius:5px;font-size:12.5px;line-height:1.4;color:#e6e6e6;z-index:4;max-width:calc(100% - 16px);max-height:calc(100% - 40px);overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.win.show{display:flex;flex-direction:column}
+.win>header{display:flex;justify-content:space-between;align-items:center;gap:2px;background:var(--title);padding:2px 3px 2px 8px;cursor:move;user-select:none;white-space:nowrap}
+.win>header>span:first-child{margin-right:auto;padding-right:16px;overflow:hidden;text-overflow:ellipsis}.win>header button{flex:none;display:grid;place-items:center;padding:0;font:inherit;color:#fff;background:none;border:0;width:22px;height:20px;border-radius:3px;cursor:pointer}.win>header button:hover{background:rgba(255,255,255,.2)}
+.win .body{padding:8px 10px 10px;overflow:auto}
+.win.popped{position:fixed;inset:0!important;width:auto;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none}.popped>header{cursor:default}.win.popped>.body{flex:1;min-height:0;width:auto!important;max-width:none!important}
+#msgs.popped .body,#strips.popped .body,#rdr.popped .body{display:flex;flex-direction:column}#msgs.popped #radio{width:100%!important;height:auto!important;max-width:none;flex:1;resize:none}
+#strips.popped #vsroot{width:100%!important;height:auto!important;max-width:none;max-height:none;min-width:0;flex:1;min-height:0;resize:none}#rdr.popped #rdrbox{width:100%!important;height:auto!important;flex:1;min-height:0}#rdr.popped #rdrgrip{display:none}
+.vdnav{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.vdcal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.vdcal i{font-style:normal;text-align:center;color:#9ab}
+.vdcal button{font:inherit;height:26px;border:1px solid #3a4a60;border-radius:3px;background:#1d2a3c;color:#e6e6e6;cursor:pointer}.vdcal button:disabled{color:#667;border-color:#2a3442;background:none;cursor:default}
+.vdcal button.vmc{color:#3fd13f}.vdcal button.imc{color:#ff6b6b}.vdcal button.mix{color:#e6d24a}.vdcal button.sel{background:rgba(15,135,250,.5);border-color:#59a8ff}.vdcal button:not(:disabled):hover{border-color:#9cf}
+#vdwx code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;white-space:normal;overflow-wrap:anywhere}#vdwx p{margin:8px 0}#vdwx p.vmc b{color:#3fd13f}#vdwx p.imc b{color:#ff6b6b}
+.vdwind{display:flex;gap:14px;align-items:center}.vdwind div{display:flex;flex-direction:column;gap:3px}.vdwind span{color:#cfd8e3}.wbg{fill:#18222f;stroke:#4a5a70}.warr{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.warr.w1{stroke:#3fd13f}.warr.w2{stroke:#e6d24a}.warr.w3{stroke:#ff6b6b}.wdot{fill:#3fd13f}.wtx{fill:#e6e6e6;font-size:15px}
+#vdslide{width:250px;max-width:40vw}
+.win details{margin:4px 0}.win summary{background:var(--hdr);padding:3px 8px;border-radius:2px;cursor:pointer;user-select:none}.win summary:hover{background:#2d4a70}
+.win details>div{padding:6px 2px 4px 8px}
+.win label{display:flex;align-items:center;gap:8px;min-height:24px;cursor:pointer}.win label.dis{opacity:.5}
+.win input[type=checkbox],.win input[type=radio]{width:15px;height:15px;margin:0;accent-color:var(--blue)}
+.win input[type=range]{width:170px;accent-color:var(--blue)}
+.win button.b,.tabbed details button{font:inherit;color:#fff;background:#274a7c;border:0;border-radius:3px;min-height:24px;padding:0 10px;cursor:pointer}
+.win button.b:hover,.tabbed details button:hover{background:#3564a8}.win button.b:disabled,.tabbed details button:disabled{opacity:.4;cursor:default}
+.win table{border-collapse:collapse}.win td,.win th{padding:2px 14px 2px 0;text-align:left;white-space:nowrap;vertical-align:top}.win th{color:var(--mute);font-weight:400;border-bottom:1px solid var(--line)}
+.win .note{color:var(--mute);margin:4px 0;max-width:460px}.win .row{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
+.win .rw{display:flex;flex-wrap:wrap;gap:0 12px}.win dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:0}.win dt{color:var(--mute)}.win dd{margin:0}
+#msgs .ka{--k:#5fc9ff}#msgs .kd{--k:#63e67c}#msgs .kg{--k:#ffb84d}#msgs .kv{--k:#d3a4ff}
+#radio{width:560px;min-width:360px;max-width:96vw;height:150px;min-height:80px;overflow:auto;resize:both;color:#e4e9ee}#radio div{border-left:3px solid var(--k,transparent);padding:1px 6px;margin-bottom:1px}#radio b{color:var(--k,var(--g));font-weight:600}#radio .rb{color:#8f9aa5}#radio .wait{background:color-mix(in srgb,var(--k) 24%,transparent);color:#fff;border-left-width:6px;padding-left:3px}
+#radiokey{margin-right:12px;display:flex;gap:10px;font-size:11px}#radiokey i{font-style:normal;color:#fff}#radiokey i::before{content:"";display:inline-block;width:8px;height:8px;margin-right:4px;background:var(--k)}
+#radiowait{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:24px;margin-bottom:5px;font-size:11.5px;color:#aab4be}#radiowait button{font:inherit;font-weight:600;color:#0b0f14;background:var(--k);border:0;border-radius:2px;padding:2px 6px;cursor:pointer}#radiowait button i{font-style:normal;font-weight:400}#radiowait em{font-style:normal;color:#76818c}#radio [data-cs]{cursor:pointer}#radio [data-cs]:hover{text-decoration:underline}#radio .you{color:#aab4be}#radio .you b{color:#fff}#radio .sys{color:#c9c3a6;font-style:italic}#tmic{padding:0 6px;display:grid;place-items:center}
+#help .body{width:720px;max-width:100%}#help h3{margin:12px 0 3px;color:#8ec1ff;font-size:13px}#help td{white-space:normal;border-bottom:1px solid #222}#help td:first-child{color:#fff;white-space:nowrap}
+/* flight strips: an electronic strip board, after the touch panels in newer towers */
+#strips .body{padding:0;position:relative;overflow:visible;background:#1a191c}
+#vsroot{width:1240px;height:680px;min-width:340px;min-height:260px;max-width:calc(100vw - 20px);max-height:calc(100vh - 58px);container-type:inline-size;display:flex;flex-direction:column;overflow:hidden;resize:both;font:12px/1.2 Arial,Helvetica,sans-serif;color:#f1f1f3}
+.vsb{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#000}
+.vscol{display:flex;flex-direction:column;gap:1px;min-height:0}.vsbay{flex:1 1 0;min-height:0;display:flex;flex-direction:column;background:#1f1e21}.vsbay[data-bay=TAXI]{flex-grow:2}.vsbay.over{background:#26282f}
+.vsbay h4{flex:none;display:flex;align-items:center;margin:0;padding-left:24px;height:22px;background:#2b2a2e;font:600 11px/1 Arial,Helvetica,sans-serif;letter-spacing:.3px;color:#dcdce0}.vsbay h4 span{flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vsbay h4 button{width:24px;height:22px;padding:0;font:600 15px/1 Arial,sans-serif;color:#b9b9c0;background:none;border:0;cursor:pointer}.vsbay h4 button:hover{color:#fff;background:#44434a}
+.fslist{flex:1;min-height:0;display:flex;flex-direction:column;gap:3px;padding:3px;overflow-y:auto;overflow-x:hidden}
+#vsroot footer{flex:none;display:flex;align-items:center;gap:8px;height:34px;padding:0 18px 0 10px;background:#2b2a2e;border-top:1px solid #000}#vsroot footer .sp{flex:1}#vsroot footer .clk{text-align:right;font-weight:600;line-height:14px}
+#vsroot footer button{font:600 12px/1 Arial,sans-serif;color:#fff;background:none;border:0;border-radius:3px;height:26px;padding:0 12px;cursor:pointer}#vsroot footer button:hover{background:#44434a}#vsroot footer button.on{background:#7a5a10}#vsroot footer button.on:hover{background:#8c6a1a}#vsroot footer button:disabled{color:#77767d;background:none;cursor:default}
+.fs{--c:#1d519b;flex:none;display:grid;grid-template-columns:104px 34px minmax(0,1fr) 70px 50px;gap:0 3px;height:58px;box-sizing:border-box;background:#3b3a3e;border-radius:3px;overflow:hidden;font:12px/1.2 Arial,Helvetica,sans-serif;color:#f1f1f3;cursor:grab;user-select:none;white-space:nowrap}
+.fs.arr{--c:#1f6139}.fs.blank{--c:#5a5960}.fs.off{margin-left:22px}.fs.lift{opacity:.35}.fs.ghost{position:fixed;z-index:9999;pointer-events:none;box-shadow:0 6px 18px #000;opacity:.95}
+.fs.before{box-shadow:0 -3px 0 #ffd84a}.fs.after{box-shadow:0 3px 0 #ffd84a}
+.fs p{display:flex;gap:3px;margin:0;min-height:0}.fs span{display:block;overflow:hidden;text-overflow:ellipsis;cursor:text;border-radius:2px}.fs [data-an]:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.fs .fl{display:grid;grid-template-rows:20px 17px 18px;padding:1px 5px;background:var(--c)}.fs .fl p{align-items:center;justify-content:space-between}.fs .fl [data-an=acid]{font-size:14px;font-weight:700;font-style:italic}.fs .fl [data-an=cid],.fs .fl [data-an=eq],.fs .fl [data-an=sq]{font-size:11px;opacity:.92}.fs .fl .ft{border-top:1px solid rgba(255,255,255,.55);font-weight:600}
+.fs .fa,.fs .fb,.fs .fc{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:2px;padding:2px 0}.fs .fa span,.fs .fc span{background:#2f2e32}.fs .fa span,.fs .fc span{padding:0 3px;line-height:16px;font-size:11px;text-align:center}
+.fs .fb{grid-template-rows:repeat(2,minmax(0,1fr));align-items:center}.fs .fb>span{line-height:20px;text-align:center;padding:0 3px}.fs .fb>span:first-child{font-size:12.5px;font-weight:600}.fs .fb p{justify-content:space-around;font-weight:600;line-height:16px}.fs .fb p span{flex:0 1 auto;min-width:22px;text-align:center}
+.fs .e{color:#85848c;font-weight:400!important;font-style:normal!important;font-size:9.5px!important}.fs .fl .e{color:rgba(255,255,255,.55)}.fs .own{color:#ffe14a}.fs .occ{background:#ffb52e!important;color:#000}
+.fs .fr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--c)}.fs .fr b{font-size:15px;line-height:16px}
+.fs .fr em{font:700 10px/13px Arial,sans-serif;padding:0 5px;border-radius:3px;background:rgba(0,0,0,.35)}.fs .fr em.wait{background:#ffb52e;color:#000}.fs .fr em.go{background:#25a344}.fs .fr em.bad{background:#d21f2f}
+.fs .ed{overflow:visible;padding:0!important}.fs input{display:block;width:100%;min-width:30px;height:16px;border:0;padding:0 2px;margin:0;background:#fff;color:#000;font:600 11px/16px Arial,sans-serif;font-style:normal;text-transform:uppercase;outline:2px solid #ffd84a}
+.fs.div{display:grid;grid-template-columns:1fr;place-items:center;height:22px;background:#22364f}.fs.div span{width:100%;text-align:center;cursor:grab}.fs.div input{text-transform:none;text-align:center}
+@container (max-width:900px){.vsb{grid-template-columns:repeat(2,minmax(0,1fr));overflow-y:auto}.vscol{height:100%}.vscol:last-child{grid-column:1/-1;flex-direction:row;height:auto}.vscol:last-child .vsbay{min-height:220px}}
+@container (max-width:620px){.vsb{display:block}.vscol,.vscol:last-child{display:block;height:auto}.vsbay,.vscol:last-child .vsbay{min-height:110px;border-bottom:1px solid #000}.fslist{overflow:visible}}
+#vsmenu{display:none;position:absolute;z-index:50;background:#1c2430;border:1px solid #4a5a6e;box-shadow:0 4px 12px #000;min-width:150px}#vsmenu button{display:block;width:100%;text-align:left;font:inherit;color:#fff;background:none;border:0;padding:5px 10px;cursor:pointer}#vsmenu button:hover{background:var(--title)}
+/* the tower display workstation: colours and layout after photographs of the real panel */
+#tdw .body{padding:0;background:#000;width:980px;max-width:96vw;font-family:Arial,Helvetica,sans-serif;color:#fff;overflow:auto}
+.twtop{display:flex;justify-content:space-between;align-items:center;height:36px;padding:0 10px;background:linear-gradient(#f1f1f1,#bcbcbc);color:#18203f}
+.twtop b{font-size:14px}#twclock{font:700 28px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px}
+.twmain{display:grid;grid-template-columns:230px 1fr 250px;gap:8px;padding:8px}
+.twmain small{display:block;font-size:11px;color:#fff;margin:0 0 2px 2px}
+.twbox{border:2px solid #cfcfcf;min-height:44px;padding:4px 6px;font:700 13px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;text-transform:uppercase;cursor:text;overflow:auto}
+.twbox.y{color:#ffe600}.twbox.r{color:#ff3b3b}.twbox textarea{width:100%;height:100%;min-height:60px;background:#111;color:inherit;border:0;font:inherit;resize:none;text-transform:uppercase}
+.twtop .tws{display:flex;align-items:baseline;gap:14px}#twlocal{font:700 15px/1 ui-monospace,Menlo,Consolas,monospace}
+#twtabs{display:flex;flex-wrap:wrap;gap:2px;padding:4px 8px 0;background:#151515;align-items:center}#twtabs button{font:700 12px/1 Arial,Helvetica,sans-serif;color:#d8d8d8;background:#2b2b2b;border:1px solid #555;border-bottom:0;padding:7px 11px;cursor:pointer}#twtabs button.on{background:#d9d9d9;color:#18203f}
+#twcat{margin-left:auto;display:flex;gap:4px;padding-bottom:3px}#twcat b,#twcat i{font:700 12px/1 Arial,Helvetica,sans-serif;border:2px solid;padding:3px 6px}#twcat i{font-style:normal;color:#000;background:#ffb52e;border-color:#ffb52e}
+#twmsgs{display:flex;gap:8px;align-items:flex-start;padding:5px 8px;border-top:1px solid #555;border-bottom:1px solid #555;min-height:24px}#twmsgs .h{font:700 12px/22px Arial,Helvetica,sans-serif;white-space:nowrap}#twmsgs .l{flex:1;display:flex;flex-wrap:wrap;gap:3px;max-height:50px;overflow:auto}#twmsgs .none{font-size:12px;line-height:22px;color:#aaa}
+#twmsgs button{font:700 12px/1.2 ui-monospace,Menlo,Consolas,monospace;border:0;padding:4px 7px;cursor:pointer;text-align:left}#twmsgs .m3{background:#e01818;color:#fff}#twmsgs .m2{background:#ffb52e;color:#000}#twmsgs .m1{background:#1f6fd6;color:#fff}#twmsgs .ack{background:#444;color:#bbb}#twmsgs .all{background:#2b2b2b;color:#fff;border:1px solid #777;white-space:nowrap}
+@keyframes twfl{50%{opacity:.35}}#twmsgs .fl{animation:twfl 1s steps(1) infinite}@media(prefers-reduced-motion:reduce){#twmsgs .fl{animation:none;outline:2px solid #fff}}
+.twpg{padding:10px 12px;min-height:430px;font:13px/1.45 Arial,Helvetica,sans-serif}.twpg td{white-space:normal}.twcols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px}.twpg .note{color:#bdbdbd;font-size:12px}.twpg h4{margin:0 0 5px;font-size:13px;color:#ffe600}.twpg h4:not(:first-child){margin-top:12px}
+.twpg table{border-collapse:collapse;width:100%}.twpg th{text-align:left;font-size:11px;color:#bdbdbd;font-weight:400}.twpg td,.twpg th{padding:4px 8px 4px 0;border-bottom:1px solid #333;vertical-align:top}.twpg td:first-child{white-space:nowrap}#sepout td:nth-child(2){font-weight:700;white-space:nowrap}.twpg .wk{color:#ffa62b;font-weight:700}#sepout td:nth-child(3){color:#cfcfcf;font-size:12px}#sepdb,#csout{max-height:380px;overflow:auto}#csout table{max-width:560px}
+.twpg input:not([type=checkbox]),.twpg textarea{font:700 14px ui-monospace,Menlo,Consolas,monospace;background:#111;color:#ffe600;border:1px solid #cfcfcf;padding:4px 6px;text-transform:uppercase}.twpg textarea{width:100%;box-sizing:border-box}.twpg ::placeholder{color:#777;font-weight:400;text-transform:none}
+.twpg button{font:700 12px Arial,Helvetica,sans-serif;background:#2b2b2b;color:#fff;border:1px solid #777;padding:4px 9px;cursor:pointer;margin-right:4px}.twf,#relform,#flwform{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px}#relnote,#flwnote{color:#ffb52e}
+#idsrel td{font:700 14px/1.5 ui-monospace,Menlo,Consolas,monospace}#emnow{grid-column:1/-1}.em1{border-left:3px solid #ffb52e;padding:4px 10px;margin:0 0 8px;background:#1b1b1b;line-height:1.5}.em1.dec{border-color:#ff4040}.em1 button{margin:4px 8px 0 0}#flwlist .fl{display:flex;justify-content:space-between;gap:12px;align-items:center;font:700 14px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#ffe600;padding:3px 0;border-bottom:1px solid #333}#flwlist .gs{color:#ff5a5a}#flwlist .note{margin:0 0 6px}#flwform{margin-top:8px}.twpg select{font:700 13px Arial,Helvetica,sans-serif;background:#111;color:#ffe600;border:1px solid #cfcfcf;padding:4px 6px}#idsrel tr.stop td{color:#ff5a5a}#idsrel tr.none td{color:#aaa}#idsrel tr.early td{color:#ffd400}#idsrel tr.go td{background:#1e9e34;color:#fff}#idsrel tr.missed td,#idsrel tr.late td{color:#ff5a5a}#idsrel tr.done:not(.late) td{color:#7fb4ff}#idsrel tr td:last-child{white-space:nowrap;background:none}
+.twpg .ck{display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px solid #2a2a2a}#relief .ck b{flex:0 0 200px;color:#ffe600}#relief .ck span{flex:1}#relief button{margin-top:10px}
+#twmetar{font:700 14px/1.3 Arial,Helvetica,sans-serif;color:#ffe600;cursor:default;min-height:52px}#twclosed{cursor:default;color:#ff3b3b;min-height:30px}
+.twap{display:grid;grid-template-columns:86px 62px 1fr;gap:5px;margin-bottom:7px;align-items:end}
+.twap b{display:grid;place-items:center;height:56px;font-size:30px;color:#ffe600;background:#1d1d1d;border:2px solid;border-color:#9a9a9a #444 #444 #9a9a9a}
+.twap i,.twap em{display:grid;place-items:center;height:40px;font-style:normal;font-weight:700}
+.twap i{font-size:32px;color:#000;border:2px solid #cfcfcf}.twap em{font:700 20px ui-monospace,Menlo,Consolas,monospace;color:#ffe600;background:#000;border:2px solid #cfcfcf}
+.twap .c0{background:#f08070;color:#000}.twap .c1{background:#f3e45c}.twap .c2{background:#1d9a94}.twap .c3{background:#a9a6f0}.twap .c4{background:#8fd07a}
+.twrw{font:700 20px/1.35 ui-monospace,Menlo,Consolas,monospace;color:#ffe600;text-align:center}
+#twflow{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:4px 0 8px}#twflow span{display:grid;place-items:center;height:34px;font-weight:700;font-size:20px;color:#18203f;background:#a9a9a9;border:2px solid;border-color:#ddd #666 #666 #ddd}#twflow span.on{color:#ffe600}
+#twrvr{width:100%;border-collapse:collapse;margin-bottom:8px}#twrvr th{font-size:11px;font-weight:400;color:#111;background:#cfcfcf;border:1px solid #888}#twrvr td{font:700 18px ui-monospace,Menlo,Consolas,monospace;color:#ffe600;text-align:center;border:1px solid #555;height:26px}
+#twwind{border:2px solid #cfcfcf;text-align:center;font:700 34px/1.5 Arial,Helvetica,sans-serif;min-height:52px;margin-bottom:8px}
+.twsun{display:grid;grid-template-columns:90px 1fr;gap:8px}.twsun div div{border:2px solid #cfcfcf;text-align:center;font:700 20px/1.5 ui-monospace,Menlo,Consolas,monospace;margin-bottom:3px}#twalt{font-size:30px!important;line-height:2.3!important;color:#ffe600}
+.twrow{display:grid;gap:8px;margin-top:6px}
+/* the STARS radar window */
+#rdr .body{padding:0;overflow:hidden;background:#000}
+#rdrdcb{display:flex;flex-wrap:wrap;gap:1px;padding:2px;background:rgb(0,12,0);width:0;min-width:100%;box-sizing:border-box}
+#rdrdcb .sb{font:inherit;font-size:10px;line-height:12px;min-width:56px;height:30px;padding:1px 4px;color:#fff;background:rgb(0,44,0);border:1px solid;border-color:rgb(50,50,50) #000 #000 rgb(50,50,50);border-radius:0;cursor:pointer}
+#rdrdcb .sb.wx{min-width:40px;background:rgb(83,83,162)}#rdrdcb .sb.wx.on{background:rgb(116,116,162);color:#ff0}#rdrdcb .sb.on{background:rgb(0,78,0)}#rdrdcb .sb.act{background:rgb(0,78,0);color:#ff0}
+#rdrbox{position:relative;width:660px;height:560px;overflow:hidden;background:#000}
+#rdrgrip{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 0 50%,#9aa3ad 50% 56%,transparent 56% 66%,#9aa3ad 66% 72%,transparent 72% 82%,#9aa3ad 82% 88%,transparent 88%)}
+#rdrcv{width:100%;height:100%;display:block;cursor:crosshair}
+/* the two windows with everything there is to set: Simulation and Settings, a tab for each subject */
+.win.tabbed{width:690px}.tabs{flex:none;display:flex;flex-wrap:wrap;gap:2px;padding:6px 8px 0;background:#161b24;border-bottom:1px solid var(--title)}
+.tabs button{font:inherit;color:#a9b3c0;background:none;border:0;border-radius:4px 4px 0 0;padding:5px 12px 6px;cursor:pointer}.tabs button:hover{color:#fff;background:#222b39}.tabs button[aria-selected=true]{color:#fff;background:var(--title)}
+.tabbed :focus-visible{outline:2px solid #8ec1ff;outline-offset:1px}
+.win.tabbed>.body{padding:12px 14px 14px;height:400px}.tabbed hr{border:0;border-top:1px solid #2a313c;margin:12px 0}.tabbed h3{margin:0 0 6px;color:#8ec1ff;font-size:12.5px}
+.fg{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px 12px;align-items:start}.fg>i{font-style:normal;color:var(--mute);line-height:24px}.fg>div{min-height:24px;line-height:24px}.fg+.fg{margin-top:8px}.fg .note{margin:0;max-width:none;line-height:1.5}.fg .note:not(:empty){margin:4px 0 2px}.tabbed .note{max-width:none}
+.win .fg .row{gap:4px 12px}.win #arr,.win #dep{width:130px}.tabbed .acts{margin-top:10px;gap:6px}#voice .fg{margin-top:8px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px}.win .seg label{position:relative;min-height:22px;line-height:20px;padding:0 9px;border:1px solid #465062;border-radius:3px;color:#c3ccd7;gap:0}.win .seg label:hover{border-color:#8aa0bd;color:#fff}
+.win .seg input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.win .seg label:has(:checked){background:#1f6fd6;border-color:#1f6fd6;color:#fff}.win .seg label:has(:disabled){opacity:.45}.win .seg input:disabled{cursor:default}.win .seg label:has(:focus-visible){outline:2px solid #8ec1ff;outline-offset:1px}
+.tabbed select,.tabbed input:not([type]),.tabbed input[type=text],.pick{font:inherit;background:#1b2330;color:#e6e6e6;border:1px solid #465062;border-radius:3px;min-height:24px;padding:0 6px;max-width:100%}.pick{cursor:pointer;padding:0 10px}.tabbed select:disabled{opacity:.55}
+.tabbed input[type=range]:disabled{opacity:.35}#vdcalbox{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:3px}
+.tabbed summary span{float:right;color:#b9c4d2}.tabbed details .row{margin:8px 0;align-items:end;gap:8px 12px}.tabbed details .row label{flex-direction:column;align-items:flex-start;gap:3px;color:var(--mute)}
+#sim td{white-space:normal}#vicemsg{color:#cfe8cf}#vicesess{min-width:180px}#newapnote span{display:block;margin-top:3px}#newapnote .apbad{color:#ffb52e}[hidden]{display:none!important}
+@media(max-width:560px){.fg{grid-template-columns:1fr;gap:2px}.fg>i{margin-top:6px}#vdcalbox{grid-template-columns:1fr}}
+</style>
+<div id="wrap">
+  <div id="top">
+    <button type="button" data-a="pause" title="Pause simulation" aria-label="Pause simulation" id="tpause"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M6.4 5.4v5.2M9.6 5.4v5.2"/></svg></button>
+    <button type="button" data-a="ff" title="Advance simulation by 15 seconds" aria-label="Advance simulation by 15 seconds" id="tff"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l5.5 4.5L2 12.5zM8.5 3.5L14 8l-5.5 4.5z" fill="currentColor"/></svg></button>
+    <button type="button" data-a="w:sim" title="Simulation: runways and traffic, date and weather, session" aria-label="Simulation: runways and traffic, date and weather, session"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.8 9.2l2.3-.6 2 1 6.3-3.4c1-.5 2.1-.2 2.3.3s-.5 1.3-1.5 1.8L6 11.4l-2.6.2z" fill="currentColor" stroke="none"/><path d="M1.5 13.8h13"/></svg></button>
+    <button type="button" data-a="w:setg" title="Settings: speaking, pilot voices, display, Discord" aria-label="Settings: speaking, pilot voices, display, Discord"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.6v1.9M8 12.5v1.9M1.6 8h1.9M12.5 8h1.9M3.5 3.5l1.3 1.3M11.2 11.2l1.3 1.3M12.5 3.5l-1.3 1.3M4.8 11.2l-1.3 1.3"/><circle cx="8" cy="8" r="4.6"/></svg></button>
+    <button type="button" data-a="w:help" title="Show summary of keyboard commands" aria-label="Show summary of keyboard commands"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.3" y="4" width="13.4" height="8" rx="1.3"/><path d="M4 6.6h.1M6.6 6.6h.1M9.3 6.6h.1M12 6.6h.1M4.5 9.6h7"/></svg></button>
+    <button type="button" data-a="w:msgs" title="Toggle messages window" aria-label="Toggle messages window"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h12v8H7.5l-3 2.8V11H2z"/></svg></button>
+    <button type="button" data-a="w:strips" title="Toggle flight strips window" aria-label="Toggle flight strips window"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="2.5" width="10" height="12" rx="1.2"/><path d="M6 2.5v-1h4v1M5.5 6.5h5M5.5 9h5M5.5 11.5h3"/></svg></button>
+    <button type="button" data-a="w:tdw" title="Toggle the Information Display System" aria-label="Toggle the Information Display System"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1"/><path d="M1.5 6h13M6 6v7.5M10.5 6v7.5"/></svg></button>
+    <button type="button" data-a="w:rdr" title="Toggle the Tower Display Workstation (STARS radar)" aria-label="Toggle the Tower Display Workstation (STARS radar)"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><circle cx="8" cy="8" r="2.6"/><path d="M8 8l4.4 -4.4"/></svg></button>
+    <button type="button" data-a="cab" title="Go up to the tower cab" aria-label="Go up to the tower cab"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h10l-1.6 5H4.6zM6 8v6M10 8v6M4.5 14h7M8 3V1.4"/></svg></button>
+    <span class="sp"></span><span id="tmic" style="display:none" title="Push to talk"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><rect x="5.6" y="1.5" width="4.8" height="8" rx="2.4"/><path d="M3.4 7.6a4.6 4.6 0 0 0 9.2 0M8 12.2v2.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><span id="tmp" style="font-size:11.5px;color:var(--mute);white-space:nowrap;padding-right:8px"></span><span id="tlink"></span>
+    <button type="button" data-a="w:about" title="Display information about this simulator" aria-label="Display information about this simulator"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.3v4M8 4.7v.1"/></svg></button>
+    <button type="button" data-a="full" title="Enter or exit full-screen mode" aria-label="Enter or exit full-screen mode"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+  </div>
+  <canvas id="scope" tabindex="0" aria-label="ASDE-X display for {{iata}}"></canvas>
+</div>
+<template id="ico-play"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M6.7 5.2l4.2 2.8-4.2 2.8z" fill="currentColor"/></svg></template><template id="ico-pause"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M6.4 5.4v5.2M9.6 5.4v5.2"/></svg></template>
+<div class="win" id="msgs" role="dialog" aria-label="Messages"><header><span>Messages</span><span id="radiokey"><i class="ka">Arrivals</i><i class="kd">Departures</i><i class="kg">Ground</i><i class="kv">Vehicles</i></span><button type="button" data-x="msgs" aria-label="Close">×</button></header><div class="body">
+<div id="radiowait"></div>
+<div id="radio" aria-live="polite"></div>
+</div></div>
+<div class="win tabbed" id="sim" role="dialog" aria-label="Simulation"><header><span>Simulation</span><button type="button" data-x="sim" aria-label="Close">×</button></header>
+<div class="tabs" role="tablist" data-w="sim"><button type="button" role="tab" id="t-sim-traffic" aria-controls="p-sim-traffic" data-a="tab:sim:traffic">Traffic</button><button type="button" role="tab" id="t-sim-date" aria-controls="p-sim-date" data-a="tab:sim:date">Date &amp; weather</button><button type="button" role="tab" id="t-sim-real" aria-controls="p-sim-real" data-a="tab:sim:real">Realism</button><button type="button" role="tab" id="t-sim-session" aria-controls="p-sim-session" data-a="tab:sim:session">Session</button><button type="button" role="tab" id="t-sim-info" aria-controls="p-sim-info" data-a="tab:sim:info">Info</button></div>
+<div class="body">
+<div class="tp" role="tabpanel" id="p-sim-traffic" aria-labelledby="t-sim-traffic" hidden>
+<div class="fg">
+  <i>Runway setup</i><div><select id="cfgsel" aria-label="Runway setup"></select></div>
+  <i>Landing</i><div class="seg" id="arrset" role="group" aria-label="Landing runways"></div>
+  <i>Departing</i><div class="seg" id="depset" role="group" aria-label="Departure runways"></div>
+</div><hr><div class="fg">
+  <i id="vdtraf">Flights from</i><div><span class="seg" role="radiogroup" aria-labelledby="vdtraf"><label><input type="radio" name="vdsrc" value="rates" checked>Hourly rates</label><label><input type="radio" name="vdsrc" value="hist">That day's real flights</label></span><p class="note" id="vdcount"></p></div>
+  <i>Arrivals</i><div class="row"><span class="seg" role="radiogroup" aria-label="Arrivals"><label><input type="radio" name="arrmode" value="auto" checked>Automatic</label><label><input type="radio" name="arrmode" value="manual">Manual</label></span><input type="range" min="0" max="40" value="20" data-f="arr" id="arr" aria-label="Arrivals an hour"><span><span id="arrv"></span> an hour</span><button type="button" class="b" data-a="arrnow" id="arrnow" aria-label="Launch an arrival">Launch one</button></div>
+  <i>Departures</i><div class="row"><span class="seg" role="radiogroup" aria-label="Departures"><label><input type="radio" name="depmode" value="auto" checked>Automatic</label><label><input type="radio" name="depmode" value="manual">Manual</label></span><input type="range" min="0" max="40" value="18" data-f="dep" id="dep" aria-label="Departures an hour"><span><span id="depv"></span> an hour</span><button type="button" class="b" data-a="depnow" id="depnow" aria-label="Launch a departure">Launch one</button></div>
+  <i>Pushbacks</i><div class="seg" role="radiogroup" aria-label="Pushbacks"><label title="Ramp control pushes departures by itself"><input type="radio" name="pushmode" value="auto" checked>Automatic</label><label title="A departure waits at its gate until you drag its strip on to Taxi"><input type="radio" name="pushmode" value="strip">By flight strip</label></div>
+</div><hr><div class="fg">
+  <i>Speed</i><div class="row"><input type="range" id="simrate" min="1" max="10" step="1" value="1" aria-label="Simulation speed"><span id="simratev">1.0</span></div>
+</div>
+<p class="note" id="trafnote"></p><div id="deplist"></div>
+</div>
+<div class="tp" role="tabpanel" id="p-sim-date" aria-labelledby="t-sim-date" hidden>
+<div class="fg" id="vdrow">
+  <i>Clock</i><div class="seg" role="radiogroup" aria-label="Clock"><label><input type="radio" name="vdclock" value="now" checked>Now</label><label><input type="radio" name="vdclock" value="pick">A date and time I pick</label></div>
+</div>
+<div class="fg" id="vdpick">
+  <i>Date</i><div class="row"><button type="button" class="pick" id="vdbtn" data-a="vd:open" aria-expanded="false"></button><button type="button" class="b" data-a="vd:refresh" title="A time whose weather suits the runways in use">Pick one that suits the runways</button></div>
+  <i>Time</i><div class="row"><input type="range" id="vdslide" min="0" max="1439" aria-label="Time of day"><span id="vdtime"></span></div>
+</div>
+<div id="vdcalbox"><div id="vdcal"></div><div id="vdwx"></div></div>
+<hr><table id="scenwx"></table>
+<label id="livewxopt" style="display:none"><input type="checkbox" data-o="liveWx"> With the clock on Now, use the live METAR and ATIS code (from swim.vncrcc.org)</label>
+<p class="note" id="vdnote"></p>
+<p id="vdpickp" style="display:none"><button type="button" class="b" data-a="vd:folder">Choose vice's resources folder</button><input type="file" id="vdfolder" webkitdirectory multiple hidden aria-label="vice's resources folder"></p>
+</div>
+<div class="tp" role="tabpanel" id="p-sim-real" aria-labelledby="t-sim-real" hidden>
+<label><input type="checkbox" data-o="crew"> Crews have things of their own to say (ride reports, birds, delays), and there are runway checks</label>
+<label><input type="checkbox" data-o="slips"> Crews now and then read back wrong or miss a call</label>
+<label><input type="checkbox" data-o="tows"> Aircraft towed to and from the hangars and hard stands</label>
+<label><input type="checkbox" data-o="ops"> Operations vehicles (OPS1, OPS2 ...) on patrol</label>
+<label><input type="checkbox" data-o="flow"> Departure flow: now and then a ground stop, or a center that wants a call for release</label>
+<label><input type="checkbox" data-o="cat2"> Runway 13L CAT II in effect (changes the taxi chart)</label>
+<hr><div class="fg">
+  <i>Emergencies</i><div class="row"><input type="range" id="emgrate" min="0" max="20" step="0.5" value="0" aria-label="Emergencies an hour"><span id="emgv">never</span></div>
+  <i>Start one</i><div class="row"><select id="emgsel" aria-label="Kind of emergency"></select><button type="button" class="b" data-a="emgnow" id="emgnow">Start it</button></div>
+</div>
+<p class="note" id="emgnote" aria-live="polite"></p>
+</div>
+<div class="tp" role="tabpanel" id="p-sim-session" aria-labelledby="t-sim-session" hidden>
+<h3>Start over</h3>
+<div class="row"><label>Airport <select id="newap"></select></label><button type="button" class="b" id="newgo">Start fresh</button><button type="button" class="b" id="apfolder" style="display:none">Open the airports folder</button></div>
+<div class="row" id="msfsverrow"><label class="ck" style="flex-direction:row;align-items:center"><input type="checkbox" id="msfsver"> Use the MSFS version of this airport (iniBuilds scenery: Terminal 7 open, no Terminal 6)</label></div>
+<p class="note">Clears the scope and pauses. Press play in the bar for new traffic on the runways and rates set under Traffic.</p>
+<p class="note" id="newapnote"></p>
+<hr><h3>Connect to</h3>
+<p class="note" id="novice">vice, other controllers and MSFS need the desktop app.</p>
+<details id="vicebox" style="display:none"><summary>A vice session <span id="vicestate">not connected</span></summary><div>
+<p class="note">Signs this scope on to a session on your own vice server (release 0.15.6), beside the approach controllers. Start the session in vice first.</p>
+      <div class="row"><label>Server <input id="vicehost" value="127.0.0.1" spellcheck="false" autocomplete="off"></label><label>Port <input id="viceport" value="8031" inputmode="numeric" size="6"></label><button id="vicefind" type="button">Find sessions</button></div>
+      <div class="row"><label>Session <select id="vicesess"></select></label><label>Password <input id="vicepass" type="text" autocomplete="off" size="10"></label><label>Initials <input id="viceinit" value="TW" maxlength="2" size="3"></label></div>
+      <div class="row"><button id="vicego" type="button">Join</button><button id="vicedisc" type="button" disabled>Disconnect</button></div>
+      <p id="vicemsg" aria-live="polite"></p>
+</div></details>
+<details id="mpbox" style="display:none"><summary>Other controllers <span id="mpstate">working alone</span></summary><div>
+<p class="note">One of you hosts: the traffic runs on that computer, with vice linked there if you use it. The others join, each with positions of their own, and hear and talk to the pilots on those frequencies.</p>
+      <div class="row"><label>Your name or initials <input id="mpname" maxlength="12" size="12" autocomplete="off"></label><label>Port <input id="mpport" value="8042" inputmode="numeric" size="6"></label></div>
+      <div class="row" id="mphostrow"><button id="mphost" type="button">Host this session</button></div>
+      <div id="mpjoinrow"><div class="row"><label>Host's address <input id="mpaddr" spellcheck="false" autocomplete="off" placeholder="100.x.x.x"></label><label>Join code <input id="mpcode" size="8" maxlength="12" autocomplete="off" style="text-transform:uppercase"></label><button id="mpjoin" type="button">Join</button></div>
+      <div class="row" id="mppos" role="group" aria-label="Positions you will work"></div></div>
+      <p id="mpmsg" aria-live="polite"></p><p class="note" id="mpwho"></p>
+</div></details>
+<details id="msfsbox" style="display:none"><summary>Tower view in MSFS 2024 <span id="msfsstate">off</span></summary><div>
+<p class="note">Shows this traffic in Microsoft Flight Simulator 2024 on this computer, in your FSLTL models. Load a flight at the airport, then press the button. Turn off MSFS's own traffic and leave the FSLTL injector closed. If the traffic runs on another computer, join its session here first, with no positions ticked.</p>
+      <div class="row"><button id="msfsgo" type="button">Show aircraft in MSFS</button><label style="flex-direction:row;align-items:center"><input type="checkbox" id="msfstime" checked> Set the sim's clock to Wigwag's</label></div>
+      <div class="row" title="Only for the Kennedy Tower cockpit"><label>Cab height <output id="two_up"></output><input type="range" id="tw_up" min="-10" max="25" step="0.25" value="0"></label><label>Forward <output id="two_fwd"></output><input type="range" id="tw_fwd" min="-20" max="20" step="0.25" value="0"></label><label>Right <output id="two_side"></output><input type="range" id="tw_side" min="-20" max="20" step="0.25" value="0"></label></div><p class="note" id="msfsnote" aria-live="polite"></p>
+</div></details>
+</div>
+<div class="tp" role="tabpanel" id="p-sim-info" aria-labelledby="t-sim-info" hidden>
+<table>
+  <tr><th>ID</th><th>Position</th><th>Callsign</th><th>Radio name</th><th>Frequency</th><th>Human</th><th>Covering</th></tr>
+  <tbody id="scenpos"></tbody>
+</table><hr><dl id="sceninfo"></dl>
+</div>
+</div></div>
+<div class="win tabbed" id="setg" role="dialog" aria-label="Settings"><header><span>Settings</span><button type="button" data-x="setg" aria-label="Close">×</button></header>
+<div class="tabs" role="tablist" data-w="setg"><button type="button" role="tab" id="t-setg-speak" aria-controls="p-setg-speak" data-a="tab:setg:speak">Speaking</button><button type="button" role="tab" id="t-setg-voices" aria-controls="p-setg-voices" data-a="tab:setg:voices">Pilot voices</button><button type="button" role="tab" id="t-setg-display" aria-controls="p-setg-display" data-a="tab:setg:display">Display</button><button type="button" role="tab" id="t-setg-discord" aria-controls="p-setg-discord" data-a="tab:setg:discord">Discord</button></div>
+<div class="body">
+<div class="tp" role="tabpanel" id="p-setg-speak" aria-labelledby="t-setg-speak" hidden>
+<div class="fg">
+  <i>Recognition</i><div><p class="note" id="sttnote">Speaking to pilots is in the desktop app.</p><button type="button" class="b" id="sttget" style="display:none">Download the recognition model</button></div>
+  <i>Talk key</i><div class="row"><b id="sttkey">Right Option</b><button type="button" class="b" id="sttchg">Change Key</button></div>
+</div><div class="fg" id="microw" style="display:none"><i>Microphone</i><div><select id="sttmic" aria-label="Microphone"></select></div></div>
+<p class="note" id="micnote"></p>
+<hr><div class="fg">
+  <i>Last heard</i><div id="sttlast">-</div>
+  <i>Last command</i><div id="sttcmd">-</div>
+</div>
+<div class="row acts"><button type="button" class="b" id="micplay" style="display:none" title="Your last transmission, exactly as the recognizer got it">Play back what it heard</button><button type="button" class="b" id="sttlog" title="What was heard and what was understood, for the last 300 transmissions">Copy the speech log</button></div>
+</div>
+<div class="tp" role="tabpanel" id="p-setg-voices" aria-labelledby="t-setg-voices" hidden>
+<div id="voice"><label><input type="checkbox" id="ttsoff"> Turn pilot voices off</label>
+<div class="fg">
+  <i>Volume</i><div><input type="range" id="voicevol" min="0" max="100" value="80" aria-label="Volume"></div>
+  <i>Speed</i><div class="row"><input type="range" id="ttsspeed" min="1" max="2.5" step="0.05" value="1.5" aria-label="Readback speed"><span id="ttsspeedv">1.50x</span></div>
+  <i>Pause before<br>a readback</i><div><div class="row"><input type="range" id="rblo" min="0" max="15" step="0.5" value="0" aria-label="Shortest pause before a readback"><span>shortest <span id="rblov">0.0 s</span></span></div><div class="row"><input type="range" id="rbhi" min="0" max="15" step="0.5" value="0" aria-label="Longest pause before a readback"><span>longest <span id="rbhiv">0.0 s</span></span></div></div>
+</div>
+<p class="note" id="voicenote">Pilot voices are in the desktop app.</p></div>
+</div>
+<div class="tp" role="tabpanel" id="p-setg-display" aria-labelledby="t-setg-display" hidden>
+<h3>On the map</h3>
+<label><input type="checkbox" data-o="twyNames"> Taxiway names</label>
+<label><input type="checkbox" data-o="gateNames"> Gate numbers</label>
+<div class="row"><label>Taxi chart <select name="aid" id="aidsel"><option value="">None</option><option value="a380">A380</option><option value="b748">B747-8</option><option value="w77">A340-600, 777-300ER, A350-1000</option></select></label></div>
+<div id="aidmore"><p class="note">Green: approved. Orange: conditions apply. Red: prohibited. Unlit: not a route for that aircraft. Pink rings: a turn is not allowed at that junction. Training aids, not part of a real ASDE-X.</p></div>
+<p><button type="button" class="b" data-a="w:stand">Edit stands and pushbacks</button></p>
+<hr><h3>The displays</h3>
+<label><input type="checkbox" data-o="showDcb"> Show DCB</label>
+<label><input type="checkbox" data-o="rdrFaa"> Tower Display Workstation: FAA standard colours (HF-STD-010A)</label>
+<label><input type="checkbox" data-o="noMouse"> Disable mouse pan and zoom</label>
+</div>
+<div class="tp" role="tabpanel" id="p-setg-discord" aria-labelledby="t-setg-discord" hidden>
+<label><input type="checkbox" id="dcon"> Show what I'm working on my Discord profile</label>
+<p class="note" id="dcnote" role="status"></p>
+<p class="note">The Discord desktop app has to be running.</p>
+<p class="note">People see the airport, your positions, the runways in use and how long you have been on.</p>
+</div>
+</div></div>
+<div class="win" id="strips" role="dialog" aria-label="Flight Strips"><header><span>Flight Strips</span><button type="button" data-x="strips" aria-label="Close">×</button></header><div class="body">
+<div id="vsroot"></div><div id="vsmenu"></div>
+</div></div>
+<div class="win" id="stand" role="dialog" aria-label="Stand Editor"><header><span>Stand Editor</span><button type="button" data-x="stand" aria-label="Close">×</button></header><div class="body" style="width:330px">
+<p class="note">Not part of ASDE-X. Fix a stand that is numbered or angled wrong, or that pushes the wrong way.</p>
+<p class="note">Drag the dot where the push ends. Roll the wheel over it to turn the nose: 5 degrees a step, 1 with Shift. White triangles are the charted start up points; drop the dot on one and the nose goes on the point.</p>
+<p class="note" id="standnote"></p>
+<div id="standform">
+<p id="standid" style="font-weight:600"></p>
+<label>Number <input type="text" id="standname" maxlength="5" style="width:70px"></label>
+<label>Nose points, parked (degrees true) <input type="number" id="standhdg" min="0" max="359" style="width:70px"></label>
+<p id="standpush"></p>
+<p><button type="button" class="b" data-s="pick">Set where the push ends</button></p>
+<label>Nose points after the push <input type="number" id="standphdg" min="0" max="359" style="width:70px"></label>
+<p><button type="button" class="b" data-s="reset" id="standreset">Put this stand back</button></p>
+</div>
+<p class="note" id="standcount"></p>
+<p><button type="button" class="b" data-s="save">Save to a file</button> <button type="button" class="b" data-s="load">Load a file</button><input type="file" id="standfile" accept=".json,application/json" hidden></p>
+</div></div>
+<div class="win" id="rdr" role="dialog" aria-label="Tower Display Workstation"><header><span>Tower Display Workstation (STARS)</span><button type="button" data-x="rdr" aria-label="Close">×</button></header><div class="body">
+<div id="rdrdcb"></div>
+<div id="rdrbox"><canvas id="rdrcv"></canvas><div id="rdrgrip" title="Drag to resize"></div></div>
+</div></div>
+<div class="win" id="tdw" role="dialog" aria-label="Information Display System"><header><span>Information Display System</span><button type="button" data-x="tdw" aria-label="Close">×</button></header><div class="body">
+<div class="twtop"><b>{{iata}}_TWR</b><span class="tws"><span id="twlocal"></span><span id="twclock"></span></span></div>
+<div id="twtabs" role="tablist"><button type="button" data-tab="panel">Panel</button><button type="button" data-tab="rel">Releases</button><button type="button" data-tab="sep">Separation</button><button type="button" data-tab="cs">Callsigns</button><button type="button" data-tab="emrg">Emergency</button><button type="button" data-tab="relief">Relief briefing</button><span id="twcat"></span></div>
+<div id="twmsgs"></div>
+<div class="twpg" data-pg="rel" style="display:none"><h4>Ground stops and call for release</h4><div id="flwlist"></div><div id="flwform"><label><select id="flwkind" aria-label="Kind"><option value="gs">Ground stop</option><option value="cfr">Call for release</option></select></label><label>For <input id="flwfor" size="12" autocomplete="off" placeholder="BOS, WHITE"></label><label>Until <input id="flwuntil" size="6" autocomplete="off" placeholder="+60"></label><label>Reason <input id="flwwhy" size="14" autocomplete="off"></label><button type="button" id="flwgo">Add</button><span id="flwnote" aria-live="polite"></span></div><h4>Releases</h4><div id="relform"><label>Callsign <input id="relcs" size="9" autocomplete="off"></label><label>To <input id="relto" size="5" autocomplete="off" placeholder="filed"></label><label>Time <input id="reltm" size="7" autocomplete="off" placeholder="2300, +5"></label><label class="ck1"><input type="checkbox" id="reledct"> EDCT</label><button type="button" id="relgo">Save</button><span id="relnote"></span></div><div id="idsrel"></div><p class="note">Type the time you are given: 2300, +5, NOW, ANY, B2300 (before) or A2300 (after). A release is good from 2 minutes before to 1 minute after, an EDCT 5 minutes either side (FAA JO 7110.65, 4-3-4). Green: released, off it goes. Amber: too early. Red: missed, get a new time. Leave the time empty until you have one. A flight under call for release is listed by itself: press Call to ask that center for a time, then tell the crew.</p></div>
+<div class="twpg twcols" data-pg="sep" style="display:none"><div><div class="twf"><label>Behind <input id="septrail" size="6" autocomplete="off" placeholder="A321"></label><button type="button" id="sepswap" title="Swap the two" aria-label="Swap the two">⇄</button><label>In front <input id="seplead" size="6" autocomplete="off" placeholder="B77W"></label></div><div id="sepout"></div></div><div><div class="twf"><label>Type <input id="septype" size="12" autocomplete="off" placeholder="B738, airbus"></label></div><div id="sepdb"></div></div></div>
+<div class="twpg" data-pg="cs" style="display:none"><div class="twf"><label>Airline <input id="csq" size="14" autocomplete="off" placeholder="code or name"></label></div><div id="csout"></div></div>
+<div class="twpg twcols" data-pg="emrg" id="emlist" style="display:none"></div>
+<div class="twpg" data-pg="relief" id="relief" style="display:none"></div>
+<div class="twmain" data-pg="panel">
+  <div>
+    <div id="twaps"></div>
+    <small>Ground Stops / APREQs / GDPs</small><div class="twbox y" id="tw_gs" style="min-height:190px" title="Double click to edit"></div>
+  </div>
+  <div>
+    <div class="twrow" style="grid-template-columns:1fr 170px;margin-top:0"><div class="twbox" id="twmetar"></div><div><small style="text-align:center">Closed Runways</small><div class="twbox" id="twclosed"></div></div></div>
+    <div class="twrow"><div><small>{{iata}} Field Conditions</small><div class="twbox y" id="tw_field" style="min-height:70px" title="Double click to edit"></div></div></div>
+    <div class="twrow" style="grid-template-columns:270px 1fr"><div><small>Departure Headings</small><div class="twbox y" id="tw_dephdg" style="min-height:132px" title="Double click to edit"></div></div><div><small>Taxiway Closure</small><div class="twbox r" id="tw_twy" style="min-height:64px" title="Double click to edit"></div></div></div>
+    <div class="twrow" style="grid-template-columns:1fr 170px"><div><small>Free Form Text</small><div class="twbox y" id="tw_free" style="min-height:60px" title="Double click to edit"></div><small style="margin-top:6px">Flow Control</small><div class="twbox y" id="tw_flow" style="min-height:120px" title="Double click to edit"></div></div><div><small>{{iata}} Equipment OTS</small><div class="twbox r" id="tw_ots" style="min-height:206px" title="Double click to edit"></div></div></div>
+  </div>
+  <div>
+    <div class="twrw">ARR: <span id="twarr"></span><br>DEP: <span id="twdep"></span></div>
+    <div id="twflow"></div>
+    <small>{{iata}} RVR</small><table id="twrvr"></table>
+    <small style="display:flex;justify-content:space-between"><span>{{iata}} Wind</span><span id="twdate" style="color:#ffe600"></span></small><div id="twwind"></div>
+    <div class="twsun"><div><small>Sunrise/Sunset</small><div id="twrise"></div><div id="twset"></div></div><div><small>Altimeter</small><div id="twalt"></div></div></div>
+  </div>
+</div>
+</div></div>
+<div class="win" id="help" role="dialog" aria-label="Keyboard and commands"><header><span>Keyboard and commands</span><button type="button" data-x="help" aria-label="Close">×</button></header><div class="body">
+    <p>It always starts paused, with no aircraft. Set it up, then press play in the bar: the first aircraft come then.</p>
+    <p>Pick the runways under Simulation, Traffic (the departing aircraft in the bar), a set flow or any number each way, or use RWY CONFIG in the SAFETY LOGIC menu ({{start}} to start). Type a callsign (the full one or just the number), a command, then press Enter. Or type only the command and click the aircraft, as in vice.</p>
+    <p>Messages colours each caller: blue for arrivals with the tower, green for departures with the tower, orange for anyone on ground, purple for vehicles and tugs. A call that needs an answer stays lit, and is listed along the top with what it wants, until you deal with it. Readbacks are grey. Drag the corner to make the window bigger.</p>
+    <p>To answer someone, click the callsign in Messages: it goes on the command line, and you type only the instruction. If you typed the instruction first, it is kept.</p>
+    <h3>Tower cab</h3><table><tr><td>Tower button</td><td>Go up to the cab. It opens in a window of its own in the desktop app.</td></tr><tr><td>Drag, arrow keys</td><td>Look around, walk</td></tr><tr><td>Scroll</td><td>Binoculars</td></tr><tr><td>Click a screen or strip bay</td><td>Lean in and use it; Esc steps back</td></tr><tr><td>Page Up, Page Down</td><td>Stand up, sit down</td></tr><tr><td>Top edge of the window</td><td>Positions, arrange the screens, lights, leave</td></tr></table><h3>Speaking</h3>
+    <p>In the desktop app you can speak instead of typing. Hold the push to talk key (Right Option on a Mac, Right Control on Windows, until you change it under Settings, Speaking), say the callsign and the instruction the way you would on frequency, and let go: "Delta twenty three forty five, runway three one left, taxi via bravo, juliet, zulu, hold short of runway four left". What was heard shows in Messages in blue, and the pilot reads back or says say again. Several instructions can go in one transmission.</p>
+    <p>Where vice is installed on the same computer, the app listens with vice's own recognition model (the Parakeet model in vice's resources folder) and Settings, Speaking says so. Without it, or if it does not load, the app's own model is used and the reason is shown there. A transmission that is not understood is listened to a second time, and then compared by its sound with what you could have said. Copy the speech log, under Settings, Speaking, shows what was heard and which model heard it.</p>
+    <h3>Date and time</h3>
+    <p>Simulation, Date &amp; weather has the clock: Now, or a date and time you pick, from vice's own data on this computer. The date opens a calendar: green days are VMC all day, red days IMC all day, yellow days both, grey days have no weather. The slider sets the time of day on the airport's clock, and the report for that moment shows beside it. "Pick one that suits the runways" takes a daytime moment whose wind suits the runways in use. From then on the scope's clock runs from that time and the ATIS and METAR are the reports of that day. The times on the flight strips, EDCTs and releases go along with the clock; a time you wrote on a strip yourself stays. Strips are in UTC, the slider in the airport's time. With "That day's real flights" under Traffic, the traffic is that day's real schedule there from vice's historical flights, in place of the hourly rates. The web version has no access to vice's folder: choose it by hand there.</p>
+    <h3>Ground stops and call for release</h3>
+    <p>Two or so an hour come by themselves between 6 in the morning and 11 at night, unless Departure flow is off under Simulation, Realism. A ground stop is for one airport, with a reason and an end, and may be extended; the ramp keeps the flights that are still at the gate, and the others you hold. Under call for release a center wants to be asked first: on the IDS, Releases, press Call on the flight's line, preferably once it is taxiing, and the center gives a time. Tell the crew with REL. Green on the list is good to go: from two minutes before the time to one after. If it misses that, call again. You can add your own on the same page, for airports or departure fixes (BOS, WHITE), and end any of them. The reasons are made up, not the real weather there. Joined to vice none come by themselves.</p>
+    <h3>With vice</h3>
+    <p>In the desktop app, Simulation, Session, "A vice session" signs this scope on to a session on your own vice server (release 0.15.6). Arrivals then come from vice: they appear on final where vice has them and call the tower when approach switches them over. Clear them to land here with CL. One that is not cleared by short final goes around, and vice sends it back to the controller the scenario gives go arounds to. At touchdown the aircraft becomes this scope's to taxi in. Departures are vice's scheduled flights too: each one parks at a gate here about 20 minutes before vice has it due, and vice flies it from the moment you clear it for takeoff, so it comes off the runway on the approach scopes. Pause, speed and the clock follow vice while connected.</p>
+    <h3>Ground</h3>
+    <p>Departures start parked nose in at a gate. As at US airports, ramp control pushes them in the non-movement area, so most push on their own and then call ground ready to taxi from the ramp. Only a stand whose push ends on a taxiway calls ground for a push. Each stand pushes the way real aircraft there do: back along the stand line and around onto the taxilane, about 300 feet, at 2 to 3 knots, nose toward the way out. The crew then needs two to five minutes for the tug to leave and the engines to start before calling ready. Ramp control holds a push while another aircraft is working through that part of the ramp, or while an arrival bound for the same alley is a few minutes away, landing included (for at most a quarter of an hour, unless one is already waiting to come in), and an arrival holds short of a ramp on its own, and says so, while an aircraft that has pushed back is coming out the same way. Pilots also wait short of a stretch of taxiway that another aircraft is already coming along toward them. Arrivals call clear of the runway with their gate, and ground taxis them to the ramp. {{gateHelp}}. Terminal 7 is closed, so nothing uses it.</p>
+    <table>
+      <tr><td>DAL123 PUSH</td><td>Push approved, for a stand that pushes onto a taxiway. Add a direction for the tail: PUSH E, PUSH SW and so on.</td></tr>
+      <tr><td>DAL123 T 31L B J Z</td><td>Runway 31L, taxi via B, J, Z. Aircraft always stop short of a runway they aren't cleared onto or across.</td></tr>
+      <tr><td>DAL123 T 31L B J Z X 4L</td><td>Same, with the crossing of 4L/22R in the clearance. X4L works too.</td></tr>
+      <tr><td>DAL123 T 22R B 13L E</td><td>Along a runway: "runway 22 right, taxi via Bravo, runway 13 left, Echo", or "back-taxi runway 13 left, exit at Echo". It goes onto the runway without another clearance, follows the centerline and leaves at E. It holds short of any other runway on the way. Aircraft never taxi along a runway unless you say so, and not along the one they depart from. Add HS 13L to have it wait first, then ON 13L ("taxi on runway 13 left").</td></tr>
+      <tr><td>DAL123 T 31L B J Z HS Y</td><td>Same, holding short of taxiway Y on the way. Several HS and X items are fine, in any order after the taxiways.</td></tr>
+      <tr><td>DAL123 T 31L@KE B KE</td><td>Intersection departure: runway 31L at KE.</td></tr>
+      <tr><td>DAL123 T RAMP A B</td><td>Taxi to the ramp via A, B. The ramp takes it on to the gate it asked for. T T4 sends it to the Terminal 4 ramp for any free gate.</td></tr>
+      <tr><td>DAL123 CV E G</td><td>Continue via E, G: a new route to the same destination from where it is now.</td></tr>
+      <tr><td>DAL123 HS B</td><td>Hold short of taxiway B (or HS 4L to cancel a runway crossing).</td></tr>
+      <tr><td>DAL123 X 4L</td><td>Cross runway 4L/22R.</td></tr>
+      <tr><td>DAL123 GW AAL45</td><td>"Give way to the American triple seven", or just "the triple seven". It taxies on as far as where their ways cross, lets that aircraft go through, and continues by itself. If two fit, it takes the one coming across its way. FOL to follow it instead.</td></tr>
+      <tr><td>DAL123 HP / C</td><td>Hold position / continue. C also releases a taxiway hold short or give way.</td></tr>
+    </table>
+    <p>If a taxiway doesn't connect to the next one or a name doesn't exist, the pilot says unable and says why.</p>
+    <h3>Tower</h3>
+    <table>
+      <tr><td>DAL123 CL</td><td>Cleared to land. Without it the aircraft asks at about two miles, and goes around at about half a mile.</td></tr>
+      <tr><td>DAL123 GA</td><td>Go around.</td></tr>
+      <tr><td>DAL123 S150</td><td>"Reduce speed to 150", to an arrival on final. It holds the speed to five miles from the runway, then slows to its final approach speed. S170/U6 is "maintain 170 until six mile final".</td></tr>
+      <tr><td>DAL123 SMIN</td><td>"Slow to final approach speed", "slowest practical speed". SMAX is maximum forward speed, SPRES present speed, S resume normal speed and SS "say airspeed".</td></tr>
+      <tr><td>DAL123 LUAW</td><td>Line up and wait.</td></tr>
+      <tr><td>DAL123 CTO</td><td>Cleared for takeoff.</td></tr>
+      <tr><td>DAL123 TO</td><td>Contact tower. The pilot reads back the frequency for the departure runway{{towerHelp}}.</td></tr>
+      <tr><td>DAL123 FC</td><td>Frequency change. A landed aircraft goes to ground on 121.9 and calls with its gate. An airborne departure or a go around goes to departure on 135.9.</td></tr>
+      <tr><td>DAL123 SP1 ILS</td><td>Set scratchpad 1 (SP2 for scratchpad 2).</td></tr>
+    </table>
+    <h3>Nothing asked of the pilot</h3>
+    <p>Said by voice, a greeting, an acknowledgment or a sign off ("roger", "thank you", "good day"), "radar contact", the altimeter and the wind get no answer, as in vice. Other information ("expect runway 31 left", "number two", a traffic call, "caution wake turbulence") gets "roger". With an instruction in the same transmission, the readback is the acknowledgment.</p>
+    <table>
+      <tr><td>DAL123 C</td><td>To an arrival on final: "continue" (FAA 7110.65 3-10-1), as in "runway 31 right, continue, traffic holding in position". To an aircraft on the ground: continue taxi.</td></tr>
+      <tr><td>DAL123 EX J</td><td>"Turn left at Juliet", "if able, turn right on Victor" (3-10-9): the exit to take off the landing runway. Unable if there is not the room to slow for it.</td></tr>
+      <tr><td>DAL123 RDY</td><td>"Are you ready?", "ready to taxi?", "how much longer?": the crew says whether it is still at the gate, in the push, starting engines or ready.</td></tr>
+      <tr><td>DAL123 VAC L</td><td>"Vacate left when able". VAC R is right, VAC L K3 is "vacate left at Kilo Three", VAC END is "roll to the end". For a landing aircraft on its roll.</td></tr>
+      <tr><td>DAL123 RWY 31L</td><td>"Change to runway 31 left" (3-10-5): a sidestep to the parallel, with more than three miles to run. Give the landing clearance again.</td></tr>
+      <tr><td>DAL123 R100</td><td>"Turn right heading 100", with the takeoff clearance or once it is up. L is left, H100 is "fly heading 100", FRH is "fly runway heading". With none, it flies its departure procedure.</td></tr>
+      <tr><td>DAL123 REL 0145</td><td>"Released for departure at 0145": from two minutes before to one after, and in the IDS releases. REL by itself is "released".</td></tr>
+      <tr><td>DAL123 BRAKE</td><td>"Report braking action", "how was the braking?": from a crew that has just landed, or from one on final once it is down.</td></tr>
+      <tr><td>DAL123 SOULS</td><td>"Say souls on board and fuel remaining". NATURE is "say the nature of the emergency", EMQ "are you declaring an emergency?".</td></tr>
+      <tr><td>RESCUE1 ON 31R</td><td>"Rescue one, proceed on runway three one right" or "follow the aircraft down the runway". Said to the lead, it covers all the fire trucks. They wait until the aircraft has landed and gone by. RESCUE1 X 4L takes them all across; HS, HP, C, CV B A and HOME ("return to the station") work too.</td></tr>
+      <tr><td>MEDIC1 CROSS</td><td>"Medic one, cross Bravo": an ambulance on its way to a gate. It is not on the scope except where it crosses a taxiway.</td></tr>
+      <tr><td>DAL123 EDCT 1805</td><td>"Your EDCT is 1805". The crew will not line up more than five minutes before it, and the time goes in the IDS releases. EDCT OFF takes it back.</td></tr>
+      <tr><td>DAL123 CLUAW</td><td>"Cancel line up and wait."</td></tr>
+      <tr><td>DAL123 CTC</td><td>"Cancel takeoff clearance" (3-9-11). Early in the roll the aircraft stops on the runway; past 80 knots it is unable.</td></tr>
+      <tr><td>DAL123 HP WAKE</td><td>"Hold for wake turbulence" (3-9-6). To an aircraft lined up, HP is "continue holding".</td></tr>
+      <tr><td>DAL123 EXP</td><td>"Without delay" (3-7-2), after a taxi or crossing instruction: faster on the taxiways for a few minutes.</td></tr>
+      <tr><td>DAL123 TURN R</td><td>"Turn right next taxiway", "make the next left" (progressive taxi). TURN S is "straight ahead".</td></tr>
+      <tr><td>DAL123 VAC HS</td><td>"Take the high speed". VAC ANY is "exit the runway", and to an aircraft lined up, "taxi off the runway" (3-9-4).</td></tr>
+      <tr><td>DAL123 ALIGN 31R</td><td>"Verify you are aligned with runway 31 right" (3-10-5). ACCEPT 31L is "can you accept 31 left?"</td></tr>
+      <tr><td>DAL123 AGAIN</td><td>"Say again": the last thing that pilot said. POS is "say position", INTENT is "say intentions".</td></tr>
+      <tr><td>OPS2 CV B HS J</td><td>"Proceed via Bravo, hold short of Juliet", to a vehicle. It still needs a crossing clearance for each runway.</td></tr>
+      <tr><td>OPS2 CV 13L</td><td>"Proceed on runway 13 left" (3-7-1), for a runway check. It leaves at the far end, or at a taxiway given after the runway.</td></tr>
+      <tr><td>DAL123 RBH</td><td>"Read back hold instructions" (3-7-2).</td></tr>
+      <tr data-needs="climbHelp"><td>DAL123 CLIMB</td><td>{{climbHelp}}</td></tr>
+      <tr><td>DAL123 ROGER</td><td>The pilot acknowledges with "roger".</td></tr>
+      <tr><td>DAL123 TRAFFIC/10/2/15</td><td>Traffic call, as in vice: ten o'clock, two miles, 1,500. The altitude is in hundreds of feet; +10 or -5 is above or below the aircraft; UNK is unknown. The pilot answers "traffic in sight", "looking" or "we're in IMC", and one who is looking calls when the traffic comes into sight.</td></tr>
+      <tr><td>DAL123 TRAFFIC</td><td>"Do you have the traffic?"</td></tr>
+      <tr><td>DAL123 TRAFFIC/NOMORE</td><td>"Traffic no factor": the pilot stops looking.</td></tr>
+      <tr><td>DAL123 TRAFFIC/INSIGHT</td><td>The traffic "has you in sight and will maintain visual separation": the pilot says "roger".</td></tr>
+      <tr><td>DAL123 VISSEP</td><td>"Maintain visual separation." Unable unless the pilot has the traffic in sight.</td></tr>
+      <tr><td>DAL123 APPROVED</td><td>Approves a pilot's offer to maintain visual separation. No readback.</td></tr>
+      <tr><td>DAL123 CWT</td><td>"Caution wake turbulence."</td></tr>
+      <tr><td>DAL123 ATIS Q</td><td>"Information Quebec is current": the pilot says they will pick it up. (ATIS/Q also works, as in vice.)</td></tr>
+      <tr><td>DAL123 STBY</td><td>Standby.</td></tr>
+      <tr><td>DAL123 UP</td><td>"Are you with me?" The pilot answers.</td></tr>
+      <tr><td>DAL123 SAC</td><td>"Say aircraft type."</td></tr>
+      <tr><td>DAL123 PARKING</td><td>"Say parking." The pilot gives the terminal, and the gate once it has one: an arrival gets its gate as it clears the runway, a departure names the gate it is at.</td></tr>
+      <tr><td>DAL123 CALLSIGN</td><td>"Say callsign." By voice, "last aircraft, say callsign again" goes to whoever called last.</td></tr>
+    </table>
+    <h3>At the gate</h3>
+    <p>An arrival turns its transponder off a minute or so after it parks: the data tag goes and the target stays, as a diamond. On your own (no vice link) it signs on again as a new flight of the same airline when its turnaround is done, 30 to 40 minutes for a narrow body or a regional jet and about an hour and a half for a heavy, and then calls for its push. Other departures first show at their gate as a diamond two to five minutes before the data tag comes up. After a push that ramp control handles, the aircraft taxis to the edge of the ramp by itself and calls you as it comes up to the taxiway, sometimes early and sometimes only once it has stopped: "{{radio}} Ground, Delta 123, Terminal 4 ramp, approaching Alpha, ready to taxi." Cleared before it gets there, it keeps rolling; otherwise it holds short of the taxiway. Freighters (FedEx, UPS, Air Transport, Abex, Giant, Connie and others, about one movement in twenty) use the FedEx, UPS and cargo ramps north of the field, at the places those carriers park. A landing freighter takes the exit from which the way to its ramp crosses the fewest runways. With a vice link, a departure from vice takes over a parked aircraft of its airline that has had its turnaround, if there is one.</p>
+    <h3>Gates</h3>
+    <p>Ramp control looks after the gates, and crews do not bring it up with you. The gate is on the arrival's flight strip, on amber while something is still standing on it. If it is still taken as the arrival nears the ramp, ramp gives it another one that is open, the strip changes, and it keeps rolling. An aircraft waits at the edge of a ramp only for one that is pushing or taxiing out against it, or if no gate is open, and goes on by itself.</p>
+    <h3>Windows on another screen</h3>
+    <p>In the desktop app, the arrow button in a window's title bar moves it into a window of its own that you can put on a second screen. The same button puts it back. Wigwag opens them again where you left them.</p>
+    <h3>Off the runway</h3>
+    <p data-needs="departures">{{departures}}</p>
+    <h3>Holding short</h3>
+    <p>Pilots call one at a time: after one has called, the others wait until you have answered it, or 15 seconds. A go-around, an emergency and an arrival that still needs its landing clearance do not wait. An aircraft that has left your frequency does not answer at all.</p>
+    <p>"Taxi to the ramp" with no taxiway: the crew goes round the usual way, clockwise on A and counterclockwise on B, and says which. "Make a left on Bravo" is enough by itself: it takes B that way and holds where it needs to hear more.</p>
+    <p>A departure says nothing when it gets to its runway, as on the real frequency: you call it. Its strip goes to the runway's bay. Told to contact tower (not to monitor it), it checks in once. One that has to cross a runway still calls for that.</p>
+    <p>An aircraft holds short with its nose at the painted holding position marking and rolls the last of the way at a crawl; a few crews stop a little short of it. The target then stands about 270 ft from the runway edge for a narrow body and about 310 ft for a heavy, which is where two weeks of real traffic at Kennedy stood. The hold bars on the scope are drawn at the runway edge, so the target sits back from them.</p>
+    <h3>Readbacks</h3>
+    <p>Hold the talk key for as long as you speak: you can drag strips and click in any of the program's windows meanwhile.</p>
+    <p>Everything in one transmission is read back in one transmission, with the callsign once at the end. The A380 is "super"; "heavy" goes to wake categories B to D, as in vice.</p>
+    <p>Settings, Pilot voices has the readback speed, and the shortest and longest pause before a pilot answers.</p>
+    <p>One transmission can be for several aircraft: name them one after another, then the instruction: "Delta 12, American 34, JetBlue 56, cross runway 22 right". Each answers in turn. By keyboard: DAL12 AAL34 JBU56 X 22R.</p>
+    <p>A departure you leave on the tower frequency asks whether it should go to departure. "Contact departure", or just "affirmative", sends it over.</p>
+    <h3>Several controllers</h3>
+    <p>In the desktop app, Simulation, Session has "Other controllers". One person hosts and gives the others the address and join code shown there; the traffic, the vice link, pausing, speed, runways and traffic rates are the host's. The others enter the address and code and tick the positions they will work. The host works every position nobody has taken. You hear, see in Messages and talk to only the pilots on your own frequencies. Everyone needs the same version of Wigwag.</p>
+    <h3>Vehicles</h3>
+    <p>{{vehicleHelp}} They give way to aircraft without calling. When an aircraft is coming onto or across the taxiway ahead, or is being pushed back nearby, the vehicle stops where it is, far enough back for the wing to clear, and waits. When an aircraft comes up behind it, it drives on and leaves that aircraft's route at the next junction. It stays on the pavement for all of this; it only leaves it when it is shut in between two aircraft, or to park. {{vehicleParking}} Most of each run is along the airport's vehicle service roads, which are not drawn (as on the real display, the target seems to leave the pavement); there two vehicles pass each other. The rest of the time they are out on the taxiways.</p>
+    <p>A vehicle that wants to cross a runway holds short and calls: "{{radio}} Tower, OPS2, holding short runway 4L, request to cross." Answer as for an aircraft: OPS2 X 4L, or say "Ops two, cross runway four left". It reports clear of the runway. HP holds it where it is and C lets it go on; it takes nothing else. Left without an answer for about three minutes it cancels the request and stays on its side. The unnamed targets on the ramps are other vehicles. Simulation, Realism has a switch for the patrols.</p>
+    <h3>Closed taxiways</h3>
+    <p>Nothing is closed when the sim starts. Draw a closed area over a taxiway or taxilane (TEMP DATA) and pilots stop using it: their own routes go round it, and a clearance over it gets "unable, taxiway ... is closed". Delete the area and it is open again; hiding it does not reopen it. A restricted area changes nothing. An aircraft already cleared over the area keeps its route until you amend it, a stand the area cuts off is out of use, and vehicles are not held to it. What is drawn stays through a restart of the scenario; store an area as a preset to have it again another day.</p>
+    <h3>Scope</h3>
+    <table>
+      <tr><td>Mouse</td><td>The wheel zooms about the middle of the display, Alt + wheel about the cursor, Shift + wheel rotates. Drag with the right button to move the map (a plain drag on empty map also works, for trackpads).</td></tr>
+      <tr><td>Click a target</td><td>With nothing typed, switches that aircraft's data block on or off. With a command typed (CL, or T 31L B J Z), sends it to that aircraft. A suspended track comes back.</td></tr>
+      <tr><td>1 to 9, Enter</td><td>Leader direction for every data block (numpad layout). Type a digit then click one aircraft to move just its block.</td></tr>
+      <tr><td>/3, Enter</td><td>Leader length, 0 to 15.</td></tr>
+      <tr><td>Right click a target</td><td>Edit its data block fields in the preview area: type, category, fix, scratchpads. Enter, the arrow keys or the wheel move between fields, Backspace clears one, Enter on scratchpad 2 saves, Esc cancels.</td></tr>
+      <tr><td>F1 / F2</td><td>Operator initials, or a pref set by its ID such as GC01 / runway configuration by its number in the RWY CONFIG menu.</td></tr>
+      <tr><td>F11</td><td>New secondary window: click one corner, then the opposite one. Up to four. A click in a window makes it the active one, and RANGE, ROTATE and MAP RPOS then work on it. Middle click in a window moves it, Shift + middle click resizes it.</td></tr>
+      <tr><td>Ctrl + Shift + C</td><td>Cursor position in feet from the tower.</td></tr>
+      <tr><td>F3 / F5</td><td>Initiate control / terminate control, then click a target. Type a callsign first to tag an unknown target.</td></tr>
+      <tr><td>F4</td><td>Track suspend (target turns into a lettered box).</td></tr>
+      <tr><td>F6</td><td>Data blocks on or off.</td></tr>
+      <tr><td>F7</td><td>Multifunction: then Y (scratchpad 1), H (scratchpad 2), B (beacon), P (move the preview area), C (move the coast list), TC, VT, or V30 for volume.</td></tr>
+      <tr><td>F8 / F9 / F10</td><td>Map reposition / undo / day and night.</td></tr>
+      <tr><td>F12</td><td>Silence the safety logic alarm. With no alarm, F12 then click a target to inhibit its alerts.</td></tr>
+      <tr><td>DCB buttons</td><td>Click RANGE, ROTATE, LDR LNG, VECTOR or any BRITE or CHAR SIZE item, then use the wheel and click, or type the number and press Enter. Esc leaves a menu. DCB OFF hides the bar: SETTINGS or Ctrl + D brings it back. Ctrl + Home restores the default display.</td></tr>
+      <tr><td>PREF</td><td>Pref sets: set OP INITS first, then SAVE AS (set ID, title, PIN; the PIN is 1234 until changed). Click a set to load it.</td></tr>
+      <tr><td>DB AREA</td><td>Off areas hide data blocks inside them; trait areas give them their own settings. Click the corners, then middle click or Enter. The outlines show only while this menu is open.</td></tr>
+      <tr><td>TEMP DATA</td><td>Closed and restricted areas: click the corners, then middle click or Enter. Text: type one or two lines, Enter after each, then click the place. HIDE DATA and DELETE GLOBAL: click the items, then middle click or Enter.</td></tr>
+      <tr><td>Coast list</td><td>A track whose reports stop while it is in coverage coasts for 15 seconds (sensor CST) and is listed as C; one you end with TERM CNTL is listed as D. Entries stay 45 seconds. To bring one back, type its three digit ID, press INIT CNTL and click the target.</td></tr>
+      <tr><td>Flight strips</td><td>A bay for the ramp (clearance), one for taxiing aircraft, one for departures held for an EDCT, and one for each runway in use. Each aircraft's strip appears by itself, blue for a departure and green for an arrival, goes on to the next bay as the aircraft does, and is taken away when the aircraft has gone. Drag a strip to change its place or its bay: the number on the right is its place in line. Click any field to write in it: Enter keeps it, Tab goes to the next, Esc leaves it. What you write is yellow and stays until you clear it; it does not change what the aircraft does. PUSHBACKS at the bottom is AUTO, where ramp control pushes departures by itself, or BY STRIP: a departure then waits at its gate until you drag the strip from the ramp to Taxi (or a runway), and pushes as soon as it is ready and ramp has the alley clear. Drag it back before it has moved and it waits again. Hold at the gate and Let it push, on a right click, do the same for one aircraft either way. Stands that push onto a taxiway still call you. An EDCT written on a strip (1805, or +20) also goes in the IDS releases, and the strip waits in EDCT Hold until five minutes before; you still have to tell the crew. ALT, HDG and SPD on a departure are the altitude it asks for in hundreds of feet, the heading the procedure or you give it off the runway (SID where the procedure flies its own track) and the speed it filed; on an arrival IFR, the final approach course, and the speed you gave it or its approach speed. A strip does not say what its aircraft is doing; the only thing it counts by itself is the time to its EDCT. Right click a strip to offset it, move it, clear what you wrote or remove it; + adds a divider or a blank strip; UNDO takes back what you did last. Drag the corner to resize the window.</td></tr>
+      <tr><td>Information Display System</td><td>The tower's information panel: weather, ATIS code, runways in use, closed runways, wind, altimeter, sunrise and sunset fill in by themselves. Departure Headings fills in from the airport's departure procedures for the departure runways in use. Double click any text box to write in it; clear the Departure Headings box to get the automatic table back. The tabs beside the panel: Releases (times you are given, against the clock), Separation (wake and runway minima between two types, and a type lookup), Callsigns, Emergency (what to get from the pilot) and Relief briefing (what to pass on when someone takes over, filled in from the scope). Messages run along the top of all of them: red until you click it, amber for changes, blue for information.</td></tr>
+      <tr><td>Tower Display Workstation</td><td>The STARS radar display for traffic on approach and final. Click RANGE, RR, LDR DIR, LDR or CHAR SIZE, turn the wheel, click it again. The numbered buttons switch maps. WX1 to WX6 show or hide each weather level (AVL means vice has weather at that level; weather needs a vice session). PLACE CNTR then a click moves the centre; OFF CNTR puts it back. Drag to pan; the wheel alone changes the range. Drag the grip in the bottom right corner to resize the window.</td></tr>
+    </table>
+    <h3>Safety logic</h3>
+    <p>An alert fires when an arrival inside a mile has an occupied runway ahead, when a departure rolls with something on its runway, or when someone taxis onto a runway with a fast mover. Targets flash red inside a red octagon, an alert box appears and the alarm sounds until you press F12. Close a runway under SAFETY LOGIC, CLOSED RWY to see the white X.</p>
+    <p style="color:var(--mute)">Pavement and taxiway names are traced from the FAA airport diagram, so a few short connectors may be unnamed or slightly off. Gates, hardstands and their order come from the Lido charts. Shared stands such as 20A/20/20B block each other. Not for real world navigation.</p>
+</div></div>
+<div class="win" id="about" role="dialog" aria-label="About"><header><span>About</span><button type="button" data-x="about" aria-label="Close">×</button></header><div class="body">
+<p><b>Wigwag</b>, a ground and tower simulator. Airport: {{name}} ({{icao}}).</p>
+<p class="note">{{credits}}</p>
+</div></div>
+
+<script type="application/json" id="airport-data">/*AIRPORTS*/</script>
+<script>/*CAB*/</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>

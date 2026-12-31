@@ -1,0 +1,13 @@
+# Which FSLTL model an aircraft gets in MSFS, with a few of FSLTL's own kind of rules.      python3 models.py
+from paths import *
+import subprocess, sys
+JS = r'''
+const fs=require('fs'),f=process.argv[1],M=new (require('module'))('m');M.filename=f;M._compile(fs.readFileSync(f,'utf8')+'\n;module.exports={Msfs,readRules};',f);const {Msfs,readRules}=M.exports;
+const R=[['RPA','E75L','R_RPA_AmericanEagle//R_RPA_DeltaConnection//R_RPA_UnitedExpress'],['UPS','B752','FSLTL_B739_ZZZZ'],['UPS','B763','FSLTL_FAIB_B763_UPS-UPS_Cargo'],['MSR','A359','FSLTL_A359_ZZZZ'],['CPA','A359','FSLTL_A359_CPA-Cathay Pacific'],['ASA','A332','FSLTL_A332_ZZZZ'],['HAL','A332','FSLTL_TFS_A332_HAL-Hawaiian airlines'],['','A320','FSLTL_A320_ZZZZ'],['JBU','A320','FSLTL_FAIB_A320_JBU-Jetblue']];
+const m=new Msfs(()=>{});m.rules=readRules(R.map(([a,t,n])=>`<ModelMatchRule ${a?`CallsignPrefix="${a}" `:''}TypeCode = "${t}" ModelName ="${n}" /> `).join('\n'));m.titles=[...new Set(m.rules.flatMap(r=>r.names))];
+let bad=0;const ok=(what,ty,als,want)=>{for(let i=0;i<30;i++){const n=m.models(ty,als)[0];if(n!==want){bad++;console.log('WRONG:',what,n);break}}};
+ok('Republic for Delta','E75L',['RPA','DAL'],'R_RPA_DeltaConnection');ok('for American','E75L',['RPA','AAL'],'R_RPA_AmericanEagle');ok('for United','E75L',['RPA','UAL'],'R_RPA_UnitedExpress');
+ok('an airline in its own colours','A320',['JBU'],'FSLTL_FAIB_A320_JBU-Jetblue');ok('painted, of nearly the size, before white','B752',['UPS'],'FSLTL_FAIB_B763_UPS-UPS_Cargo');ok('no paint for it: white, not another airline','A359',['MSR'],'FSLTL_A359_ZZZZ');ok('Hawaiian jets of Alaska','A332',['ASA'],'FSLTL_TFS_A332_HAL-Hawaiian airlines');ok('nobody known','A320',['XYZ'],'FSLTL_A320_ZZZZ');
+m.titles=m.titles.filter(n=>!/Delta/.test(n));m.index=null;ok('not installed: another of Republic','E75L',['RPA','DAL'].slice(0,2),m.models('E75L',['RPA','DAL']).includes('R_RPA_DeltaConnection')?'x':m.models('E75L',['RPA','DAL'])[0].startsWith('R_RPA')?null:'x');
+'''.replace("""m.titles=m.titles.filter(n=>!/Delta/.test(n));m.index=null;ok('not installed: another of Republic','E75L',['RPA','DAL'].slice(0,2),m.models('E75L',['RPA','DAL']).includes('R_RPA_DeltaConnection')?'x':m.models('E75L',['RPA','DAL'])[0].startsWith('R_RPA')?null:'x');""", """m.titles=m.titles.filter(n=>!/Delta/.test(n));m.index=null;{const L=m.models('E75L',['RPA','DAL']);if(L.includes('R_RPA_DeltaConnection')||!/^R_RPA/.test(L[0])){bad++;console.log('WRONG: one not installed',L)}}console.log('models:',bad?'FAILED':'passed');process.exit(bad?1:0)""")
+sys.exit(subprocess.run(['node', '-e', JS, os.path.join(TESTS, '..', 'desktop', 'app', 'msfs.js')]).returncode)

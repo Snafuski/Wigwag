@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Wigwag Tower</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="/SCSS/common.css" />
+    <link rel="stylesheet" href="WigwagTower.css" />
+    <script type="text/javascript" src="/JS/coherent.js"></script>
+    <script type="text/javascript" src="/JS/common.js"></script>
+    <script type="text/javascript" src="/JS/dataStorage.js"></script>
+    <script type="text/javascript" src="/JS/buttons.js"></script>
+    <script type="text/javascript" src="/JS/Services/ToolBarPanels.js"></script>
+    <script type="text/javascript" src="/Pages/VCockpit/Instruments/Shared/BaseInstrument.js"></script>
+    <link rel="import" href="/templates/NewPushButton/NewPushButton.html" />
+    <link rel="import" href="/templates/ToggleButton/toggleButton.html" />
+    <link rel="import" href="/templates/tabMenu/tabMenu.html" />
+    <link rel="import" href="/templates/ingameUi/ingameUi.html" />
+    <link rel="import" href="/templates/ingameUiHeader/ingameUiHeader.html" />
+    <link rel="import" href="/templates/NewListButton/NewListButton.html" />
+    <script type="text/javascript" src="WigwagTower.js"></script>
+</head>
+<body class="border-box">
+    <ingamepanel-wigwag-tower>
+        <ingame-ui id="WigwagTower" panel-id="PANEL_WIGWAG_TOWER" title="Wigwag Tower" class="ingameUiFrame panelInvisible" content-fit="false" min-width="200" min-height="200">
+            <div id="ww">
+                <p id="wwState">Looking for Wigwag...</p>
+                <p id="wwWx"></p>
+                <button type="button" id="wwEnter" data-k="enter">Enter the tower</button>
+                <button type="button" id="wwPlanes" data-k="planes">Show aircraft</button>
+                <div id="wwIn">
+                    <div class="row"><button type="button" data-k="seat" data-v="local">Local</button><button type="button" data-k="seat" data-v="ground">Ground</button><button type="button" data-k="seat" data-v="local2">Local 2</button></div>
+                    <div class="row"><button type="button" data-k="seat" data-v="n">North</button><button type="button" data-k="seat" data-v="e">East</button><button type="button" data-k="seat" data-v="s">South</button><button type="button" data-k="seat" data-v="w">West</button></div>
+                    <button type="button" data-k="arrange">Arrange the screens</button>
+                    <button type="button" data-k="leave">Leave the tower</button>
+                </div>
+            </div>
+        </ingame-ui>
+    </ingamepanel-wigwag-tower>
+</body>
+</html>

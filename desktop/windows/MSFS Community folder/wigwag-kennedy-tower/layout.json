@@ -1,0 +1,114 @@
+{
+  "content": [
+    {
+      "path": "html_ui/Pages/VCockpit/Instruments/Wigwag/Screen/WigwagScreen.css",
+      "size": 453,
+      "date": 134430727565196032
+    },
+    {
+      "path": "html_ui/Pages/VCockpit/Instruments/Wigwag/Screen/WigwagScreen.html",
+      "size": 548,
+      "date": 134430727565195984
+    },
+    {
+      "path": "html_ui/Pages/VCockpit/Instruments/Wigwag/Screen/WigwagScreen.js",
+      "size": 2588,
+      "date": 134430727565195904
+    },
+    {
+      "path": "LICENSE-FlyingBrick.txt",
+      "size": 1070,
+      "date": 134430727565195216
+    },
+    {
+      "path": "SimObjects/Airplanes/Wigwag_Kennedy_Tower/ai.cfg",
+      "size": 1013,
+      "date": 134430727565196432
+    },
+    {
+      "path": "SimObjects/Airplanes/Wigwag_Kennedy_Tower/aircraft.cfg",
+      "size": 1224,
+      "date": 134430727565196816
+    },
+    {
+      "path": "SimObjects/Airplanes/Wigwag_Kennedy_Tower/cameras.cfg",
+      "size": 5475,
+      "date": 134430727565196528
+    },
+    {
+      "path": "SimObjects/Airplanes/Wigwag_Kennedy_Tower/cockpit.cfg",
+      "size": 4757,
+      "date": 134430727565196912
+    },
+    {
+      "path": "SimObjects/Airplanes/Wigwag_Kennedy_Tower/engines.cfg",
+      "size": 10931,
+      "date": 134430727565196880
+    },
+    {
+      "path": "SimObjects/Airplanes/Wigwag_Kennedy_Tower/flight_model.cfg",
+      "size": 25791,
+      "date": 134430727565196496
+    },
+    {
+      "path": "SimObjects/Airplanes/Wigwag_Kennedy_Tower/gameplay.cfg",
+      "size": 1911,
+      "date": 134430727565196336
+    },
+    {
+      "path": "SimObjects/Airplanes/Wigwag_Kennedy_Tower/model/KENNEDY_TOWER.bin",
+      "size": 624216,
+      "date": 134430727565197168
+    },
+    {
+      "path": "SimObjects/Airplanes/Wigwag_Kennedy_Tower/model/KENNEDY_TOWER.gltf",
+      "size": 25763,
+      "date": 134430727565197120
+    },
+    {
+      "path": "SimObjects/Airplanes/Wigwag_Kennedy_Tower/model/KENNEDY_TOWER.xml",
+      "size": 199,
+      "date": 134430727565197264
+    },
+    {
+      "path": "SimObjects/Airplanes/Wigwag_Kennedy_Tower/model/KENNEDY_TOWER_INTERIOR.xml",
+      "size": 199,
+      "date": 134430727565197216
+    },
+    {
+      "path": "SimObjects/Airplanes/Wigwag_Kennedy_Tower/model/model.cfg",
+      "size": 237,
+      "date": 134430727565197296
+    },
+    {
+      "path": "SimObjects/Airplanes/Wigwag_Kennedy_Tower/panel/panel.cfg",
+      "size": 177,
+      "date": 134430727565197600
+    },
+    {
+      "path": "SimObjects/Airplanes/Wigwag_Kennedy_Tower/systems.cfg",
+      "size": 3242,
+      "date": 134430727565196768
+    },
+    {
+      "path": "SimObjects/Airplanes/Wigwag_Kennedy_Tower/target_performance.cfg",
+      "size": 1797,
+      "date": 134430727565196384
+    },
+    {
+      "path": "SimObjects/Airplanes/Wigwag_Kennedy_Tower/texture/texture.cfg",
+      "size": 42,
+      "date": 134430727565197392
+    },
+    {
+      "path": "SimObjects/Airplanes/Wigwag_Kennedy_Tower/texture/thumbnail.jpg",
+      "size": 127652,
+      "date": 134430727565197504
+    },
+    {
+      "path": "SimObjects/Airplanes/Wigwag_Kennedy_Tower/texture/thumbnail_small.jpg",
+      "size": 35100,
+      "date": 134430727565197456
+    }
+  ]
+}

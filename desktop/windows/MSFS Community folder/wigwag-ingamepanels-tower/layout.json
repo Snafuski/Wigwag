@@ -1,0 +1,34 @@
+{
+  "content": [
+    {
+      "path": "ContentInfo/wigwag-ingamepanels-tower/Thumbnail.jpg",
+      "size": 17695,
+      "date": 134430693971181776
+    },
+    {
+      "path": "html_ui/icons/toolbar/ICON_TOOLBAR_WIGWAG_TOWER.svg",
+      "size": 141,
+      "date": 134430693971182224
+    },
+    {
+      "path": "html_ui/InGamePanels/WigwagTower/WigwagTower.css",
+      "size": 582,
+      "date": 134430693971182608
+    },
+    {
+      "path": "html_ui/InGamePanels/WigwagTower/WigwagTower.html",
+      "size": 2543,
+      "date": 134430693971182560
+    },
+    {
+      "path": "html_ui/InGamePanels/WigwagTower/WigwagTower.js",
+      "size": 2395,
+      "date": 134430693971182480
+    },
+    {
+      "path": "InGamePanels/InGamePanel_WigwagTower.spb",
+      "size": 687,
+      "date": 134430693971182752
+    }
+  ]
+}

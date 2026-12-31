@@ -1,0 +1,14 @@
+// An example. To use it, copy the KJFK folder out of Examples, so that it stands beside it, and start a new simulation.
+// Only what is written here changes. Everything else at Kennedy stays as it is, and keeps getting updates.
+{
+  "airlines": {
+    // Frontier, a new airline here: 20 landings and takeoffs a day, two in three of them an A321neo
+    "FFT": { "terminal": "T5", "movementsPerDay": 20, "aircraft": { "A21N": 2, "A20N": 1 }, "busyHours": "0600-2300" },
+
+    // Alaska busier: 40 a day, up from 23. Its terminal, aircraft and hours stay as they are.
+    "ASA": { "movementsPerDay": 40 },
+
+    // and one airline taken out
+    "VIV": null
+  }
+}

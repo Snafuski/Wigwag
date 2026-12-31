@@ -1,0 +1,9 @@
+// An example. To use it, copy the KJFK folder out of Examples, so that it stands beside it, and start a new simulation.
+{
+  // gate 519 closed: nothing is sent to it
+  "T5:519": { "closed": true },
+
+  // Frontier parks at 502 most of the time, and at 504 now and then
+  "T5:502": { "airlines": { "FFT": 10 } },
+  "T5:504": { "airlines": { "FFT": 2 } }
+}

@@ -1,0 +1,4 @@
+wigwag-screen, #Mainframe { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+#Mainframe img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; visibility: hidden; }
+#WwNote { position: absolute; left: 0; top: 46%; width: 100%; text-align: center; color: #4ede4e; font-size: 40px; font-family: monospace; }
+#WwTop { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }

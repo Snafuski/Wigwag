@@ -1,0 +1,122 @@
+{
+ "procedure": "JFK5",
+ "fixCodes": [
+  ["SAX","SAX"],
+  ["COATE","COA"],
+  ["NEION","NEI"],
+  ["HAAYS","HAY"],
+  ["GAYEL","GAY"],
+  ["DEEZZ#","DEZ"],
+  ["GREKI","GRE"],
+  ["MERIT","MER"],
+  ["BAYYS","BAY"],
+  ["BDR","BDR"],
+  ["EEGOR","BDR"],
+  ["DIXIE","DIX"],
+  ["WHITE","WHI"],
+  ["RBV","RBV"],
+  ["ARD","ARD"],
+  ["BETTE","BET"],
+  ["HAPIE","HAP"],
+  ["SHIPP","SHI"],
+  ["WAVEY","WAV"]
+ ],
+ "exitGroups": {"ARD":"Southwest","BAYYS":"East","BDR":"East","BETTE":"Water","COATE":"North","DEEZZ":"North","DIXIE":"Southwest","GAYEL":"North","GREKI":"East","HAAYS":"North","HAPIE":"Water","MERIT":"East","NEION":"North","RBV":"Southwest","SHIPP":"Water","WAVEY":"Water","WHITE":"Southwest"},
+ "exitsFor": [
+  ["GAYEL NEION COATE HAAYS DEEZZ", "KORD KMDW KDTW KMSP KMKE KCLE KBUF KROC KSYR KITH KLAX KSFO KSEA KPDX KSAN KLAS KSLC KDEN KPHX KBUR KONT KSNA KSMF PANC CYYZ CYYC RKSI RJTT VHHH ZBAA ZSPD ZSAM ZGGG RCTP RPLL WSSS NZAA"],
+  ["RBV WHITE DIXIE ARD", "KATL KCLT KRDU KIAD KDCA KBWI KRIC KORF KPIT KCMH KCVG KILN KIND KSTL KSDF KPHL KMEM KBNA KGSO KDFW KAFW KIAH KAUS KMSY MMMX MMMY MMGL MMUN MSLP MGGT MRLB"],
+  ["WAVEY SHIPP", "KMCO KTPA KFLL KMIA KPBI KRSW KJAX KSAV KCHS TJSJ TJBQ TJPS MDSD MDST MDPC MDPP MKJP MKJS MYNN MWCR MBPV TIST TNCM TNCA TNCC TAPA TBPB TLPL TGPY TTPP SYCJ SKBO SKCG SKRG SKCL SEQM SEGU SPJC SCEL SBGR SAEZ MPTO MROC"],
+  ["BAYYS BDR", "KBOS KBTV KPWM KBGR KACK KMVY KORH CYUL"],
+  ["HAPIE", "TXKF"],
+  ["GREKI MERIT", "BIKF EFHK EKCH ESSA ENGM LYBE EPWA EPKK EGPH EINN UTTT"],
+  ["BETTE HAPIE GREKI MERIT", "EGLL EGKK EGCC EGNX EIDW LFPG LFMN EHAM EBBR ELLX EDDF EDDM EDDB LSZH LSGG LOWW LIRF LIMC LIPZ LICJ LGAV LEMD LEBL LPPT LPPR LPPD GMMN DGAA DNMM DIAP FACT HAAB HKJK HECA LLBG OJAI LTFM OMDB OMAA OTHH OBBI OEJN OERK VIDP VABB"]
+ ],
+ "groupNames": {"Southwest":"SW","East":"EAST","North":"NORTH","Water":"WATER"},
+ "runways": {
+  "13R": [{"exits":["ARD","DIXIE","RBV","WHITE"],"sid":"JFK5","hdg":"185","alt":5000},{"exits":["SHIPP","WAVEY"],"sid":"JFK5","hdg":"170","alt":5000}],
+  "13L": [{"exits":["BAYYS","BDR","COATE","GAYEL","GREKI","HAAYS","MERIT","NEION"],"sid":"JFK5","hdg":"110","alt":5000},{"exits":["BETTE","HAPIE"],"sid":"JFK5","hdg":"155","alt":5000},{"exits":["DEEZZ"],"sid":"DEEZZ6","hdg":"110","alt":5000}],
+  "13R.All": [{"exits":["ARD","DIXIE","RBV","WHITE"],"sid":"JFK5","hdg":"185","alt":5000},{"exits":["SHIPP","WAVEY"],"sid":"JFK5","hdg":"170","alt":5000},{"exits":["BAYYS","BDR","COATE","GAYEL","GREKI","HAAYS","MERIT","NEION"],"sid":"JFK5","hdg":"110","alt":5000},{"exits":["BETTE","HAPIE"],"sid":"JFK5","hdg":"155","alt":5000},{"exits":["DEEZZ"],"sid":"DEEZZ6","hdg":"109","alt":5000}],
+  "22R": [{"exits":["ARD","BAYYS","BDR","BETTE","COATE","DIXIE","GAYEL","GREKI","HAAYS","HAPIE","MERIT","NEION","RBV","SHIPP","WAVEY","WHITE"],"sid":"JFK5","hdg":"224","alt":5000},{"exits":["DEEZZ"],"sid":"DEEZZ6","hdg":"224","alt":5000}],
+  "31L": [{"exits":["ARD","DIXIE","RBV","WHITE"],"sid":"SKORR6.RNGRR","hdg":"","alt":5000},{"exits":["BAYYS","BDR","BETTE","COATE","GAYEL","GREKI","HAAYS","HAPIE","MERIT","NEION","SHIPP","WAVEY"],"sid":"SKORR6.YNKEE","hdg":"","alt":5000},{"exits":["DEEZZ"],"sid":"DEEZZ6","hdg":"","alt":5000}],
+  "4L": [{"exits":["ARD","BAYYS","BDR","BETTE","COATE","DIXIE","GAYEL","GREKI","HAAYS","HAPIE","MERIT","NEION","RBV","SHIPP","WAVEY","WHITE"],"sid":"JFK5","hdg":"R099","alt":5000},{"exits":["DEEZZ"],"sid":"DEEZZ6","hdg":"","alt":5000}],
+  "31R": [{"exits":["ARD","DIXIE","RBV","WHITE"],"sid":"SKORR6.RNGRR","hdg":"","alt":5000},{"exits":["BAYYS","BDR","BETTE","COATE","GAYEL","GREKI","HAAYS","HAPIE","MERIT","NEION","SHIPP","WAVEY"],"sid":"SKORR6.YNKEE","hdg":"","alt":5000},{"exits":["DEEZZ"],"sid":"DEEZZ6","hdg":"","alt":5000}],
+  "22L": [{"exits":["ARD","BAYYS","BDR","BETTE","COATE","DIXIE","GAYEL","GREKI","HAAYS","HAPIE","MERIT","NEION","RBV","SHIPP","WAVEY","WHITE"],"sid":"JFK5","hdg":"224","alt":5000},{"exits":["DEEZZ"],"sid":"DEEZZ6","hdg":"224","alt":5000}],
+  "4R": [{"exits":["ARD","BAYYS","BDR","BETTE","COATE","DIXIE","GAYEL","GREKI","HAAYS","HAPIE","MERIT","NEION","RBV","SHIPP","WAVEY","WHITE"],"sid":"JFK5","hdg":"R099","alt":5000},{"exits":["DEEZZ"],"sid":"DEEZZ6","hdg":"","alt":5000}]
+ },
+ "sets": [
+  {"runway":"13R","unlessDeparting":"13L","use":"13R.All"}
+ ],
+ "firstAltitude": 5000,
+ "turnAt": 400,
+ "turns": {"4L": [500,1000,1350], "4R": [500,1000,1350], "13R": [450,950,1700]},
+ "fixes": {
+  "SKORR": [-73.88940000000001,40.59639166666667],
+  "CESID": [-73.85695555555554,40.54023333333333],
+  "YNKEE": [-73.84921666666666,40.483583333333335],
+  "METSS": [-73.93464166666666,40.563399999999994],
+  "RNGRR": [-74.20574722222223,40.23016388888889],
+  "CRI": [-73.8944638888889,40.61246944444444],
+  "JFK": [-73.77139166666666,40.63288333333333]
+ },
+ "climbs": {
+  "BREEZY": {"say":"Breezy Point","runways":["31L","31R"],"turn":"L","route":["CRI","RNGRR"],"heard":"bree[sz]|brees|breezypoint|brizy"},
+  "CANARSIE": {"say":"Canarsie","runways":["31L","31R"],"turn":"L","route":["CRI",["CRI",176,30,11]],"heard":"canars|kanars|canarc|canarz|canarcy|carnars|conars|knarsy|canary|canarsi"},
+  "IDLEWILD": {"say":"Idlewild","runways":["31L","31R"],"turn":"R","heading":90,"altitude":2000,"heard":"idlew|idolw|idlwild|idlewhile|idlewile"},
+  "GATEWAY": {"say":"Gateway","runways":["22L","22R"],"turn":"R","route":[["JFK",232,3,12],["JFK",232,5,12]],"thenHeading":219,"thenTurn":"L","heard":"gateway|gatewa"}
+ },
+ "noSid": [
+  {"runways":["31L","31R"],"groups":{"Southwest":"BREEZY"},"other":"CANARSIE"}
+ ],
+ "sidRoutes": [
+  {"sids":["SKORR","DEEZZ"],"transition":"RNGRR","runways":["31L","31R"],"turnAt":520,"turn":"L","route":["SKORR","METSS","RNGRR"]},
+  {"sids":["SKORR","DEEZZ"],"runways":["31L","31R"],"turnAt":520,"turn":"L","route":["SKORR","CESID","YNKEE"]}
+ ],
+ "exits": {
+  "MERIT": [-73.137,41.382],
+  "GREKI": [-73.314,41.48],
+  "BAYYS": [-72.971,41.289],
+  "BDR": [-73.124,41.161],
+  "NEION": [-74.565,41.117],
+  "COATE": [-74.695,41.136],
+  "GAYEL": [-74.357,41.407],
+  "HAAYS": [-74.467,41.32],
+  "DEEZZ": [-73.779,41.113],
+  "SAX": [-74.538,41.068],
+  "WHITE": [-74.251,40.007],
+  "DIXIE": [-74.165,40.099],
+  "RBV": [-74.495,40.202],
+  "ARD": [-74.908,40.253],
+  "SHIPP": [-73.248,40.329],
+  "WAVEY": [-73.394,40.235],
+  "HAPIE": [-72.983,40.387],
+  "BETTE": [-73.012,40.559]
+ },
+ "onCourse": {
+  "from": "JFK",
+  "miles": 4,
+  "above": 3000,
+  "altitude": {"groups":{"East":17000},"heavy":11000,"other":17000},
+  "low": {"exits":["RBV","ARD"],"altitude":7000,"runways":["31L","31R"],"untilMilesFrom":["JFK",6.5]}
+ },
+ "vectors": {"exits":["SAX","COATE","NEION","HAAYS","GAYEL","DEEZZ","GREKI","MERIT","BAYYS","BDR","EEGOR"],"start":[{"runways":["31L","31R"],"legs":[{"when":{"climbTurned":-2.4,"above":2000},"heading":130,"turn":"L","spread":0.6},{"when":{"flown":0,"settled":12},"heading":55,"turn":"L","spread":0.4}]},{"runways":["22L","22R"],"legs":[{"when":{"south":[-3.1,0.6],"above":1500},"heading":130,"turn":"L","spread":0.6},{"when":{"flown":-0.9,"settled":12},"heading":55,"turn":"L","spread":0.4}]},{"runways":["13L","13R"],"legs":[{"when":{"east":[4.4,1],"orOut":5.5,"above":1800},"heading":60,"turn":"L","spread":0.4}]},{"runways":["4L","4R"],"legs":[{"when":{"east":[8,1],"above":1800},"heading":60,"turn":"L","spread":0.4}]}],"finish":[{"exits":["GREKI","MERIT","BAYYS","BDR","EEGOR"],"legs":[{"when":{"north":[0.5,0]},"heading":40,"spread":0.4},{"when":{"north":[12,1]},"onCourse":true}]},{"runways":["31L","31R"],"legs":[{"when":{"east":[9.3,1.2],"north":[1.5,0]},"heading":12,"turn":"L","spread":0.4},{"when":{"north":[10,1]},"onCourse":true}]},{"runways":["22L","22R"],"legs":[{"when":{"east":[9.6,1.2],"north":[1.5,0]},"heading":12,"turn":"L","spread":0.4},{"when":{"north":[10,1]},"onCourse":true}]},{"runways":["13L","13R"],"legs":[{"when":{"east":[11.9,1.2],"north":[1.5,0]},"heading":12,"turn":"L","spread":0.4},{"when":{"north":[10,1]},"onCourse":true}]},{"runways":["4L","4R"],"legs":[{"when":{"east":[12.6,1.2],"north":[1.5,0]},"heading":12,"turn":"L","spread":0.4},{"when":{"north":[10,1]},"onCourse":true}]}]},
+ "goAround": {"altitude":3000,"headings":{"13L":110,"13R":170,"22L":140,"22R":220,"31L":170,"31R":220,"4L":100,"4R":140}},
+ "approaches": {
+  "names": {"BVA":"Belmont Visual","PVL":"Parkway Visual","PVR":"Parkway Visual","V13L":"visual","V13R":"visual"},
+  "visual": {"13L":"Parkway Visual","13R":"Parkway Visual"},
+  "instrument": {"13R":"RNAV Zulu"},
+  "paths": {
+   "13L": {"name": "RNAV Zulu", "fixes": ["ASALT", "CNRSE", "LEISA", "SILJY", "ROBJE"], "path": [[40.527589, -73.963939], [40.622425, -73.886914], [40.656586, -73.861044], [40.667103, -73.836328], [40.666842, -73.810267]]},
+   "13R": {"name": "RNAV Zulu", "always": true, "fixes": ["ASALT", "NUCRI", "PEEBO", "MAYMA"], "path": [[40.527589, -73.963939], [40.603975, -73.902006], [40.652558, -73.86415], [40.657739, -73.837428]]}
+  },
+  "instrumentPaths": {
+   "13L": {"name": "ILS", "fixes": ["COVIR", "KMCHI", "BUZON", "TELEX", "CAXUN"], "path": [[40.448063, -74.030085], [40.626443, -74.045288], [40.714932, -73.98457], [40.711956, -73.909773], [40.694886, -73.872132]], "join": 6.5, "heights": [[6.5, 2100], [9.9, 2900]], "missed": {"climb": 600, "altitude": 4000, "to": "DPK", "at": [40.7918, -73.3036]}}
+  },
+  "joins": {
+  "31R": { "far": 0.72, "near": [5.8, 7.2, 8.0, 8.6, 9.4], "left": 0.9, "angle": [21, 28, 36] },
+  "31L": { "far": 0.38, "near": [4.4, 5.3, 5.9, 6.6, 8.7], "left": 1, "angle": [22, 28, 35] },
+  "4R": { "far": 0.8, "near": [6.7, 7.2, 7.7, 8.6], "left": 0, "angle": [18, 21, 26] },
+  "4L": { "far": 0.8, "near": [6.7, 7.2, 7.7, 8.6], "left": 1, "angle": [18, 21, 26] }
+  },
+  "bigTo": {"13L": {"runway":"13R","types":["A388", "B748", "B744", "B77W", "B772", "B77L", "A35K", "A359", "A346", "A343", "MD11"]}}
+ }
+}

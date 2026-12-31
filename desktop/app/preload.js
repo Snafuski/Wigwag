@@ -1,0 +1,73 @@
+// The only things the page can ask the desktop shell for: the airport files, speech audio, speech recognition, the live METARs, and the link to a vice server.
+const { contextBridge, ipcRenderer } = require('electron');
+contextBridge.exposeInMainWorld('asdexNative', {
+  app: 'Wigwag',
+  airports: {   // the airports folder of the app and your own beside it (read only)
+    list: () => ipcRenderer.sendSync('airports-list'),
+    load: id => ipcRenderer.sendSync('airport-load', id),
+    folder: () => ipcRenderer.sendSync('airports-folder'),
+    open: () => ipcRenderer.invoke('airports-open'),
+  },
+  tts: (text, sid, speed, first) => ipcRenderer.invoke('tts', { text, sid, speed, first: !!first }),
+  ttsStatus: () => ipcRenderer.invoke('tts-status'),
+  stt: {
+    status: () => ipcRenderer.invoke('stt-status'),
+    install: () => ipcRenderer.invoke('stt-install'),
+    hear: (samples, sampleRate) => ipcRenderer.invoke('stt', { samples, sampleRate }),
+    mic: () => ipcRenderer.invoke('mic-access'),
+  },
+  viceData: {   // weather and historical flights from a vice install on this computer (read only)
+    info: () => ipcRenderer.invoke('vice-data-info'),
+    read: rel => ipcRenderer.invoke('vice-data-read', rel),
+  },
+  wx: {
+    enable: on => ipcRenderer.invoke('wx-enable', !!on),
+    onUpdate: fn => ipcRenderer.on('live-wx', (e, u) => fn(u)),
+  },
+  discord: {   // Rich Presence, by way of the Discord app on this computer
+    set: id => ipcRenderer.invoke('discord-set', String(id || '')),
+    status: () => ipcRenderer.invoke('discord-status'),
+    show: a => ipcRenderer.send('discord-show', a),
+  },
+  mp: {   // several controllers in one simulation
+    status: () => ipcRenderer.invoke('mp-status'),
+    host: o => ipcRenderer.invoke('mp-host', o || {}),
+    stop: () => ipcRenderer.invoke('mp-stop'),
+    join: o => ipcRenderer.invoke('mp-join', o),
+    leave: () => ipcRenderer.invoke('mp-leave'),
+    send: (id, m) => ipcRenderer.send('mp-send', id, m),
+    tell: m => ipcRenderer.send('mp-tell', m),
+    kick: (id, why) => ipcRenderer.send('mp-kick', id, why),
+    onIn: fn => ipcRenderer.on('mp-in', (e, m) => fn(m)),
+  },
+  msfs: process.platform === 'win32' || process.env.WIGWAG_SIMCONNECT ? {   // the tower view in MSFS 2024, on this computer
+    start: () => ipcRenderer.invoke('msfs-start'),
+    stop: () => ipcRenderer.invoke('msfs-stop'),
+    profile: icao => ipcRenderer.invoke('msfs-profile', icao),
+    feed: (list, time) => ipcRenderer.send('msfs-feed', list, time),
+    onStatus: fn => ipcRenderer.on('msfs-status', (e, s) => fn(s)),
+  } : null,
+  cab: {   // the tower cab with MSFS outside, and the toolbar panel there
+    start: () => ipcRenderer.send('cab-start'),
+    stop: () => ipcRenderer.send('cab-stop'),
+    camera: v => ipcRenderer.send('cab-camera', v),
+    hide: () => ipcRenderer.send('cab-hide'),
+    show: () => ipcRenderer.send('cab-show'),
+    tell: s => ipcRenderer.send('cab-tell', s),
+    screen: (id, buf) => ipcRenderer.send('cab-screen', id, buf),
+    ptt: code => ipcRenderer.send('cab-ptt', code),
+    onDo: fn => ipcRenderer.on('cab-do', (e, m) => fn(m)),
+  },
+  vice: {
+    sessions: (host, port) => ipcRenderer.invoke('vice-sessions', { host, port }),
+    connect: opt => ipcRenderer.invoke('vice-connect', opt),
+    disconnect: () => ipcRenderer.invoke('vice-disconnect'),
+    command: (callsign, commands) => ipcRenderer.invoke('vice-command', { callsign, commands }),
+    goAround: (callsign, runway) => ipcRenderer.invoke('vice-goaround', { callsign, runway }),
+    launch: o => ipcRenderer.invoke('vice-launch', o),
+    status: () => ipcRenderer.invoke('vice-status'),
+    onStatus: fn => ipcRenderer.on('vice-status', (e, s) => fn(s)),
+    onTraffic: fn => ipcRenderer.on('vice-traffic', (e, t) => fn(t)),
+    onPrecip: fn => ipcRenderer.on('vice-precip', (e, p) => fn(p)),
+  },
+});
