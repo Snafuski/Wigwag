@@ -1,19 +1,34 @@
-Wigwag for Windows (31 Dec 2026)
+Wigwag for Windows (1 Jan 2027)
 A ground and tower simulator. It was called Rampage, and ASDE-X JFK before that: your settings carry over.
 
-This build has not been run on Windows yet: it was put together and checked on other systems. If something
+The installer and the updater were tried in a stand-in for Windows, not on a real Windows PC yet. If something
 does not work, see "If something is wrong" below.
 
 Needs: Windows 10 (version 1803 or later) or Windows 11, 64 bit; about 520 MB of downloads; about 1.5 GB of
 free disk space.
 
-Build it
+Install it (the easy way)
+  Run Wigwag-Setup.exe, from the same page as this kit. It downloads the rest, puts Wigwag in a folder of its own and adds it
+  to the Start menu and the desktop. It needs no administrator rights. It is not signed, so Windows may say that it does not
+  know the publisher: choose More info, then Run anyway. If a download is cut off, run it again and it carries on from there.
+  Run it again at any time to repair Wigwag: your settings stay. To remove Wigwag, use Windows' Settings, Apps.
+  The two Flight Simulator questions can be changed later under Simulation, Session.
+
+New versions
+  Wigwag asks GitHub for its list of releases a few seconds after it opens. Nothing about you or your session is sent.
+  If there is a newer one, a notice says so in the corner. Later puts it away until the next time.
+  Update and restart downloads it (about 5 MB), checks it against the checksum GitHub gives, puts it in place and opens Wigwag
+  again. That ends your session, so finish first. If anything goes wrong, the version you have stays. About has the same
+  button, one to check right away, and a box to turn the check off. Now and then a version needs a new app shell: then the
+  notice opens the download page instead, and you run its Wigwag-Setup.exe.
+
+Build it yourself (instead of the installer)
   1. Unzip the whole kit somewhere (right click the zip, Extract All).
   2. In the unzipped folder, double click build-windows.cmd. Windows may warn that the file came from the
      internet: choose More info, then Run anyway.
   3. When it says Done, the program is in the "Wigwag" folder there: open it and run "Wigwag.exe".
      The first start unpacks the voices, which takes about a minute; the scope works meanwhile.
-  To update later without building again: close Wigwag, then copy the new kit's "app" folder over "Wigwag\resources\app"
+  To update by hand: close Wigwag, then copy the new kit's "app" folder over "Wigwag\resources\app"
   and choose Replace. Do not delete the old "app" folder first.
   To move it, move the whole "Wigwag" folder. The program is not signed, so Windows may show the same
   warning the first time it starts.

@@ -131,6 +131,8 @@ function airportCheck(id, F, base, own, note, at) {      // what an airport cann
 }
 // "KJFK-MSFS" is Kennedy as the MSFS scenery has it: not an airport of its own in the list but a switch beside it, off until it is ticked
 const msfsOf = id => (/-MSFS$/.test(id) || !AIRPORTS.list.some(a => a.id === id + '-MSFS') ? '' : id + '-MSFS'), baseOf = id => { const b = String(id).replace(/-MSFS$/, ''); return AIRPORTS.list.some(a => a.id === b) ? b : id; };
+// what was ticked in the installer is taken up once for each time it was run
+const CHOICES = (() => { const n = window.asdexNative, c = n && n.choices && n.choices.read(); try { if (c && c.at && c.at !== localStorage.getItem('wigwag.choicesAt')) { localStorage.setItem('wigwag.choicesAt', c.at); localStorage.setItem('wigwag.msfsVersion', c.iniBuilds ? '1' : '0'); localStorage.setItem('wigwag.msfsAuto', c.fsltl ? '1' : '0'); localStorage.setItem('wigwag.fsltl', c.folder); } } catch (e) { } return n && n.choices || null; })();
 const LOADED = (() => {
   let want = ''; try { want = localStorage.getItem('wigwag.airport') || localStorage.getItem('rampage.airport') || ''; } catch (e) { }
   const ids = AIRPORTS.list.map(a => a.id), bad = []; want = baseOf(want); if (!ids.includes(want)) want = ids.find(x => baseOf(x) === x) || ids[0];
@@ -6974,7 +6976,7 @@ $('newapnote').innerHTML = [AIRPORTS.error, ...AIRPORTS.notes].filter(Boolean).m
 if (AIRPORTS.open) { $('apfolder').style.display = ''; $('apfolder').onclick = () => AIRPORTS.open(); }
 const newApt = () => { const other = newId() !== APT, v = $('newap').value; $('msfsverrow').style.display = msfsOf(v) ? '' : 'none'; $('newgo').textContent = !other ? 'Start fresh' : v !== baseOf(APT) ? 'Open ' + v : $('msfsver').checked ? 'Open the MSFS version' : 'Open the regular version'; $('vicebox').style.opacity = other ? 0.4 : ''; };
 $('newap').onchange = $('msfsver').onchange = newApt; newApt();
-function openAirport(id) { if (LINK.on) return; try { localStorage.setItem('wigwag.airport', baseOf(id)); localStorage.setItem('wigwag.msfsVersion', id !== baseOf(id) ? '1' : ''); } catch (e) { } location.reload(); }
+function openAirport(id) { if (LINK.on) return; try { localStorage.setItem('wigwag.airport', baseOf(id)); localStorage.setItem('wigwag.msfsVersion', id !== baseOf(id) ? '1' : ''); if (CHOICES && msfsOf(baseOf(id))) CHOICES.save({ iniBuilds: id !== baseOf(id) }); } catch (e) { } location.reload(); }
 $('cfgsel').innerHTML = '<option value="" hidden>Your own choice</option>' + RWY_CONFIGS.map((c, i) => `<option value="${i + 1}">${i + 1}: land ${c[0].join(', ')}; depart ${c[1].join(', ')}</option>`).join('');
 function setRunways(arr, dep) {
   if (MP.client && !MP.applying) { feedback[0] = 'SET BY THE HOST'; showScenario(); return; }
@@ -8517,14 +8519,34 @@ function scrMouse(m) {
 }
 function scrFrame() { const now = performance.now(); for (const s of SCR.values()) { if (now - s.want > 5000 || s.busy || now - s.at < 330) continue; s.at = now; s.busy = true; scrWith(s, () => { }); s.c.toBlob(async b => { try { NATIVE.cab.screen(s.id, new Uint8Array(await b.arrayBuffer())); } finally { s.busy = false; } }, 'image/jpeg', 0.88); } }
 if (NATIVE && NATIVE.cab) setInterval(scrFrame, 60);
+const kept = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
 function viewShow() {
   const s = VIEW.st || {}; $('msfsstate').textContent = !VIEW.on ? 'off' : s.state === 'running' || s.state === 'looking' ? 'connected' : 'waiting for MSFS'; $('msfsgo').textContent = VIEW.on ? 'Stop showing aircraft in MSFS' : 'Show aircraft in MSFS'; if (!VIEW.on) { $('msfsnote').textContent = s.why || ''; return; }
   $('msfsnote').textContent = [s.state === 'running' ? `Connected. ${s.shown} of ${s.wanted} aircraft in the sim.` : s.state === 'looking' ? 'Connected.' : 'Waiting for MSFS 2024.', s.why, s.state === 'running' ? `${s.models} FSLTL models found${s.rules ? ', with FSLTL\'s own rules' : ''}. ${s.tugs ? 'Tugs on.' : 'No pushback tug was found in the sim.'}` : '', VIEW.file ? `Parking places from ${VIEW.file} (${VIEW.stands.length}).` : 'No GSX profile for this airport was found: aircraft park where Wigwag has the gates.', s.missing && s.missing.length ? `No model for: ${s.missing.join(', ')}.` : '', APT === 'KJFK' ? 'For the iniBuilds scenery, tick the MSFS version under Simulation, Session, on both computers.' : ''].filter(Boolean).join(' ');
 }
 if (NATIVE && NATIVE.msfs) {
   $('msfsbox').style.display = ''; NATIVE.msfs.onStatus(s => { VIEW.st = s; viewShow(); });
-  $('msfsgo').onclick = async () => { if (VIEW.on) { VIEW.on = false; if (MP.client) MP.tell({ k: 'view', on: false }); VIEW.st = await NATIVE.msfs.stop(); viewShow(); return; } const P = await NATIVE.msfs.profile(ICAO); VIEW.stands = P.stands || []; VIEW.file = P.file || ''; VIEW.snap.clear(); VIEW.on = true; if (MP.client) MP.tell({ k: 'view', on: true }); VIEW.st = await NATIVE.msfs.start(); viewShow(); };
+  $('msfsgo').onclick = async () => { if (VIEW.on) { VIEW.on = false; if (MP.client) MP.tell({ k: 'view', on: false }); VIEW.st = await NATIVE.msfs.stop(); viewShow(); return; } const P = await NATIVE.msfs.profile(ICAO); VIEW.stands = P.stands || []; VIEW.file = P.file || ''; VIEW.snap.clear(); VIEW.on = true; if (MP.client) MP.tell({ k: 'view', on: true }); VIEW.st = await NATIVE.msfs.start(kept('wigwag.fsltl')); viewShow(); };
+  $('msfsauto').checked = kept('wigwag.msfsAuto') === '1'; $('msfsauto').onchange = e => { keep('wigwag.msfsAuto', e.target.checked ? '1' : '0'); if (CHOICES) CHOICES.save({ fsltl: e.target.checked }); if (e.target.checked && !VIEW.on) $('msfsgo').click(); };
+  const dirSay = () => { const d = kept('wigwag.fsltl'); $('msfsdirv').textContent = d || 'Only needed if Wigwag does not find it by itself.'; }; dirSay();
+  $('msfsdir').onclick = async () => { const d = await NATIVE.msfs.folder(); if (!d) return; keep('wigwag.fsltl', d); if (CHOICES) CHOICES.save({ folder: d }); dirSay(); if (VIEW.on) { await NATIVE.msfs.stop(); VIEW.st = await NATIVE.msfs.start(d); viewShow(); } };
+  if ($('msfsauto').checked) $('msfsgo').click();
   setInterval(viewFeed, 200);
+}
+// ---- new versions: a notice in the corner when there is one, and the same under About
+if (NATIVE && NATIVE.update) {
+  const U = NATIVE.update; let hush = false, asked = false; $('updbox').hidden = false; $('updauto').checked = kept('wigwag.updates') !== '0';
+  const show = s => {
+    const f = s.found, busy = s.state === 'installing' || s.state === 'restarting', byHand = !!f && (!s.canInstall || s.why === 'byhand' || s.why === 'installer'), go = byHand ? 'Open the download page' : 'Update and restart';
+    const why = s.why === 'installer' ? 'This one comes with a new app shell: download Wigwag-Setup.exe from the page and run it.' : s.why === 'byhand' ? '' : s.why, doing = s.state === 'restarting' ? 'Restarting.' : `Downloading: ${s.progress}%`;
+    $('updver').textContent = `Version ${s.version}.`; $('updsay').textContent = busy ? doing : f ? `Version ${f.version} is out. ${why}` : s.state === 'checking' ? 'Checking.' : s.state === 'latest' ? 'This is the newest.' : s.state === 'failed' && asked ? s.why + '.' : '';
+    for (const b of [$('updgo'), $('updnow')]) { b.textContent = go; b.disabled = busy; } $('updgo').hidden = !f; $('updlook').hidden = !!f; $('updlook').disabled = s.state === 'checking'; $('updlater').disabled = busy;
+    $('updtoast').hidden = !f || hush; if (f) { $('updhead').textContent = `Wigwag ${f.version} is available`; $('updmore').textContent = busy ? doing : why || (byHand ? `You have ${s.version}.` : `You have ${s.version}. Updating ends this session.`); }
+  };
+  const go = async () => { const s = await U.status(); if (s.found && (!s.canInstall || s.why === 'installer')) U.page(); else show(await U.install()); };
+  U.onChange(show); $('updgo').onclick = $('updnow').onclick = go; $('updpage').onclick = () => U.page(); $('updlater').onclick = () => { hush = true; $('updtoast').hidden = true; };
+  $('updlook').onclick = async () => { asked = true; show(await U.check()); }; $('updauto').onchange = e => keep('wigwag.updates', e.target.checked ? '1' : '0');
+  U.status().then(s => { show(s); if ($('updauto').checked && s.state === 'idle') setTimeout(() => U.check(), 4000); });
 }
 // ---- the guest's side
 function mpTake(m) {

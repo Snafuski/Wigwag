@@ -1,4 +1,4 @@
-Wigwag for Mac (31 Dec 2026)
+Wigwag for Mac (1 Jan 2027)
 A ground and tower simulator. It was called Rampage, and ASDE-X JFK before that: your settings carry over.
 
 Needs: macOS 13 or newer, about 500 MB of downloads, about 1.3 GB of free disk space.
@@ -7,6 +7,12 @@ Build it
   1. Open Terminal.
   2. Type  bash  and a space, drag build-mac.command into the Terminal window, press Return.
   3. When it says Done, "Wigwag.app" is in this folder. Double click it, or drag it to Applications first.
+
+New versions
+  Wigwag asks GitHub for its list of releases a few seconds after it opens. Nothing about you or your session is sent.
+  If there is a newer one, a notice says so in the corner. Later puts it away until the next time.
+  The button opens the download page: get the new kit there and run its script. About can also check right away, and has a
+  box to turn the check off.
 
 What the script does
   It downloads the app shell (Electron), the speech engine (sherpa-onnx) and the Kokoro voice model that vice

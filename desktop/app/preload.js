@@ -8,6 +8,14 @@ contextBridge.exposeInMainWorld('asdexNative', {
     folder: () => ipcRenderer.sendSync('airports-folder'),
     open: () => ipcRenderer.invoke('airports-open'),
   },
+  choices: { read: () => ipcRenderer.sendSync('choices'), save: c => ipcRenderer.send('choices-save', c) },   // what was ticked in the installer
+  update: {   // new versions, from Wigwag's releases on GitHub
+    status: () => ipcRenderer.invoke('update-status'),
+    check: () => ipcRenderer.invoke('update-check'),
+    install: () => ipcRenderer.invoke('update-install'),
+    page: () => ipcRenderer.invoke('update-page'),
+    onChange: fn => ipcRenderer.on('update', (e, s) => fn(s)),
+  },
   tts: (text, sid, speed, first) => ipcRenderer.invoke('tts', { text, sid, speed, first: !!first }),
   ttsStatus: () => ipcRenderer.invoke('tts-status'),
   stt: {
@@ -41,7 +49,8 @@ contextBridge.exposeInMainWorld('asdexNative', {
     onIn: fn => ipcRenderer.on('mp-in', (e, m) => fn(m)),
   },
   msfs: process.platform === 'win32' || process.env.WIGWAG_SIMCONNECT ? {   // the tower view in MSFS 2024, on this computer
-    start: () => ipcRenderer.invoke('msfs-start'),
+    start: folder => ipcRenderer.invoke('msfs-start', String(folder || '')),
+    folder: () => ipcRenderer.invoke('msfs-folder'),
     stop: () => ipcRenderer.invoke('msfs-stop'),
     profile: icao => ipcRenderer.invoke('msfs-profile', icao),
     feed: (list, time) => ipcRenderer.send('msfs-feed', list, time),

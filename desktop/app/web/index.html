@@ -38,6 +38,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font:14px/1.45 "
 #vdwx code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;white-space:normal;overflow-wrap:anywhere}#vdwx p{margin:8px 0}#vdwx p.vmc b{color:#3fd13f}#vdwx p.imc b{color:#ff6b6b}
 .vdwind{display:flex;gap:14px;align-items:center}.vdwind div{display:flex;flex-direction:column;gap:3px}.vdwind span{color:#cfd8e3}.wbg{fill:#18222f;stroke:#4a5a70}.warr{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.warr.w1{stroke:#3fd13f}.warr.w2{stroke:#e6d24a}.warr.w3{stroke:#ff6b6b}.wdot{fill:#3fd13f}.wtx{fill:#e6e6e6;font-size:15px}
 #vdslide{width:250px;max-width:40vw}
+#updtoast{position:fixed;right:14px;bottom:14px;z-index:60;width:300px;padding:12px 14px;background:#14171c;border:1px solid #4a5a70;border-radius:6px;box-shadow:0 8px 28px rgba(0,0,0,.55);color:#e6e6e6;font-size:12.5px;line-height:1.45}#updtoast b,#updtoast span{display:block}#updtoast span{color:#b9c0ca;margin-top:2px}#updtoast .row{display:flex;gap:8px;margin-top:10px}#updtoast button{font:inherit;min-height:26px;padding:0 11px;border:0;border-radius:3px;background:#274a7c;color:#fff;cursor:pointer}#updtoast button:hover{background:#3564a8}#updtoast .quiet{background:#2a3038}#updtoast .quiet:hover{background:#3a424d}#updtoast button:focus-visible{outline:2px solid #8ec1ff;outline-offset:1px}#about #updbox{margin:10px 0}#about #updbox label{display:inline-flex;gap:6px;align-items:center}
 #sim.win.tabbed>.body{height:clamp(400px,calc(100vh - 240px),580px)}
 #vdday{grid-column:1/-1;min-width:0}#vdday .row{justify-content:space-between}#vdday [hidden]{display:none}#vdkey{display:flex;gap:14px}#vdkey span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:#709bd9}#vdkey .kd:before{background:#5ca861}
 #vdplot{position:relative;height:96px;margin:6px 0 24px;border-bottom:1px solid #4a5a70;cursor:pointer}#vdsvg{position:absolute;inset:0;width:100%;height:100%}#vdsvg .varr{fill:#709bd9}#vdsvg .vdep{fill:#5ca861}#vdsvg polyline{fill:none;stroke:var(--win);stroke-width:2;vector-effect:non-scaling-stroke}
@@ -235,8 +236,8 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font:14px/1.45 "
 </div></details>
 <details id="msfsbox" style="display:none"><summary>Tower view in MSFS 2024 <span id="msfsstate">off</span></summary><div>
 <p class="note">Shows this traffic in Microsoft Flight Simulator 2024 on this computer, in your FSLTL models. Load a flight at the airport, then press the button. Turn off MSFS's own traffic and leave the FSLTL injector closed. If the traffic runs on another computer, join its session here first, with no positions ticked.</p>
-      <div class="row"><button id="msfsgo" type="button">Show aircraft in MSFS</button><label style="flex-direction:row;align-items:center"><input type="checkbox" id="msfstime" checked> Set the sim's clock to Wigwag's</label></div>
-      <div class="row" title="Only for the Kennedy Tower cockpit"><label>Cab height <output id="two_up"></output><input type="range" id="tw_up" min="-10" max="25" step="0.25" value="0"></label><label>Forward <output id="two_fwd"></output><input type="range" id="tw_fwd" min="-20" max="20" step="0.25" value="0"></label><label>Right <output id="two_side"></output><input type="range" id="tw_side" min="-20" max="20" step="0.25" value="0"></label></div><p class="note" id="msfsnote" aria-live="polite"></p>
+      <div class="row"><button id="msfsgo" type="button">Show aircraft in MSFS</button><label style="flex-direction:row;align-items:center"><input type="checkbox" id="msfsauto"> Do this whenever Wigwag opens</label><label style="flex-direction:row;align-items:center"><input type="checkbox" id="msfstime" checked> Set the sim's clock to Wigwag's</label></div>
+      <div class="row" title="Only for the Kennedy Tower cockpit"><label>Cab height <output id="two_up"></output><input type="range" id="tw_up" min="-10" max="25" step="0.25" value="0"></label><label>Forward <output id="two_fwd"></output><input type="range" id="tw_fwd" min="-20" max="20" step="0.25" value="0"></label><label>Right <output id="two_side"></output><input type="range" id="tw_side" min="-20" max="20" step="0.25" value="0"></label></div><div class="row"><button id="msfsdir" type="button">Choose the FSLTL folder</button><span class="note" id="msfsdirv"></span></div><p class="note" id="msfsnote" aria-live="polite"></p>
 </div></details>
 </div>
 <div class="tp" role="tabpanel" id="p-sim-info" aria-labelledby="t-sim-info" hidden>
@@ -481,8 +482,12 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font:14px/1.45 "
     <p>An alert fires when an arrival inside a mile has an occupied runway ahead, when a departure rolls with something on its runway, or when someone taxis onto a runway with a fast mover. Targets flash red inside a red octagon, an alert box appears and the alarm sounds until you press F12. Close a runway under SAFETY LOGIC, CLOSED RWY to see the white X.</p>
     <p style="color:var(--mute)">Pavement and taxiway names are traced from the FAA airport diagram, so a few short connectors may be unnamed or slightly off. Gates, hardstands and their order come from the Lido charts. Shared stands such as 20A/20/20B block each other. Not for real world navigation.</p>
 </div></div>
+<div id="updtoast" role="status" hidden><b id="updhead"></b><span id="updmore"></span><div class="row"><button type="button" class="b" id="updnow">Update and restart</button><button type="button" class="b quiet" id="updlater">Later</button></div></div>
 <div class="win" id="about" role="dialog" aria-label="About"><header><span>About</span><button type="button" data-x="about" aria-label="Close">×</button></header><div class="body">
 <p><b>Wigwag</b>, a ground and tower simulator. Airport: {{name}} ({{icao}}).</p>
+<div id="updbox" hidden><p><span id="updver"></span> <span id="updsay" aria-live="polite"></span></p>
+<div class="row"><button type="button" class="b" id="updgo" hidden>Update and restart</button><button type="button" class="b" id="updlook">Check for updates</button><button type="button" class="b" id="updpage">What's new</button></div>
+<p><label><input type="checkbox" id="updauto"> Look for a new version on GitHub when Wigwag opens</label></p></div>
 <p class="note">{{credits}}</p>
 </div></div>
 
@@ -5016,6 +5021,8 @@ function airportCheck(id, F, base, own, note, at) {      // what an airport cann
 }
 // "KJFK-MSFS" is Kennedy as the MSFS scenery has it: not an airport of its own in the list but a switch beside it, off until it is ticked
 const msfsOf = id => (/-MSFS$/.test(id) || !AIRPORTS.list.some(a => a.id === id + '-MSFS') ? '' : id + '-MSFS'), baseOf = id => { const b = String(id).replace(/-MSFS$/, ''); return AIRPORTS.list.some(a => a.id === b) ? b : id; };
+// what was ticked in the installer is taken up once for each time it was run
+const CHOICES = (() => { const n = window.asdexNative, c = n && n.choices && n.choices.read(); try { if (c && c.at && c.at !== localStorage.getItem('wigwag.choicesAt')) { localStorage.setItem('wigwag.choicesAt', c.at); localStorage.setItem('wigwag.msfsVersion', c.iniBuilds ? '1' : '0'); localStorage.setItem('wigwag.msfsAuto', c.fsltl ? '1' : '0'); localStorage.setItem('wigwag.fsltl', c.folder); } } catch (e) { } return n && n.choices || null; })();
 const LOADED = (() => {
   let want = ''; try { want = localStorage.getItem('wigwag.airport') || localStorage.getItem('rampage.airport') || ''; } catch (e) { }
   const ids = AIRPORTS.list.map(a => a.id), bad = []; want = baseOf(want); if (!ids.includes(want)) want = ids.find(x => baseOf(x) === x) || ids[0];
@@ -11859,7 +11866,7 @@ $('newapnote').innerHTML = [AIRPORTS.error, ...AIRPORTS.notes].filter(Boolean).m
 if (AIRPORTS.open) { $('apfolder').style.display = ''; $('apfolder').onclick = () => AIRPORTS.open(); }
 const newApt = () => { const other = newId() !== APT, v = $('newap').value; $('msfsverrow').style.display = msfsOf(v) ? '' : 'none'; $('newgo').textContent = !other ? 'Start fresh' : v !== baseOf(APT) ? 'Open ' + v : $('msfsver').checked ? 'Open the MSFS version' : 'Open the regular version'; $('vicebox').style.opacity = other ? 0.4 : ''; };
 $('newap').onchange = $('msfsver').onchange = newApt; newApt();
-function openAirport(id) { if (LINK.on) return; try { localStorage.setItem('wigwag.airport', baseOf(id)); localStorage.setItem('wigwag.msfsVersion', id !== baseOf(id) ? '1' : ''); } catch (e) { } location.reload(); }
+function openAirport(id) { if (LINK.on) return; try { localStorage.setItem('wigwag.airport', baseOf(id)); localStorage.setItem('wigwag.msfsVersion', id !== baseOf(id) ? '1' : ''); if (CHOICES && msfsOf(baseOf(id))) CHOICES.save({ iniBuilds: id !== baseOf(id) }); } catch (e) { } location.reload(); }
 $('cfgsel').innerHTML = '<option value="" hidden>Your own choice</option>' + RWY_CONFIGS.map((c, i) => `<option value="${i + 1}">${i + 1}: land ${c[0].join(', ')}; depart ${c[1].join(', ')}</option>`).join('');
 function setRunways(arr, dep) {
   if (MP.client && !MP.applying) { feedback[0] = 'SET BY THE HOST'; showScenario(); return; }
@@ -13402,14 +13409,34 @@ function scrMouse(m) {
 }
 function scrFrame() { const now = performance.now(); for (const s of SCR.values()) { if (now - s.want > 5000 || s.busy || now - s.at < 330) continue; s.at = now; s.busy = true; scrWith(s, () => { }); s.c.toBlob(async b => { try { NATIVE.cab.screen(s.id, new Uint8Array(await b.arrayBuffer())); } finally { s.busy = false; } }, 'image/jpeg', 0.88); } }
 if (NATIVE && NATIVE.cab) setInterval(scrFrame, 60);
+const kept = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
 function viewShow() {
   const s = VIEW.st || {}; $('msfsstate').textContent = !VIEW.on ? 'off' : s.state === 'running' || s.state === 'looking' ? 'connected' : 'waiting for MSFS'; $('msfsgo').textContent = VIEW.on ? 'Stop showing aircraft in MSFS' : 'Show aircraft in MSFS'; if (!VIEW.on) { $('msfsnote').textContent = s.why || ''; return; }
   $('msfsnote').textContent = [s.state === 'running' ? `Connected. ${s.shown} of ${s.wanted} aircraft in the sim.` : s.state === 'looking' ? 'Connected.' : 'Waiting for MSFS 2024.', s.why, s.state === 'running' ? `${s.models} FSLTL models found${s.rules ? ', with FSLTL\'s own rules' : ''}. ${s.tugs ? 'Tugs on.' : 'No pushback tug was found in the sim.'}` : '', VIEW.file ? `Parking places from ${VIEW.file} (${VIEW.stands.length}).` : 'No GSX profile for this airport was found: aircraft park where Wigwag has the gates.', s.missing && s.missing.length ? `No model for: ${s.missing.join(', ')}.` : '', APT === 'KJFK' ? 'For the iniBuilds scenery, tick the MSFS version under Simulation, Session, on both computers.' : ''].filter(Boolean).join(' ');
 }
 if (NATIVE && NATIVE.msfs) {
   $('msfsbox').style.display = ''; NATIVE.msfs.onStatus(s => { VIEW.st = s; viewShow(); });
-  $('msfsgo').onclick = async () => { if (VIEW.on) { VIEW.on = false; if (MP.client) MP.tell({ k: 'view', on: false }); VIEW.st = await NATIVE.msfs.stop(); viewShow(); return; } const P = await NATIVE.msfs.profile(ICAO); VIEW.stands = P.stands || []; VIEW.file = P.file || ''; VIEW.snap.clear(); VIEW.on = true; if (MP.client) MP.tell({ k: 'view', on: true }); VIEW.st = await NATIVE.msfs.start(); viewShow(); };
+  $('msfsgo').onclick = async () => { if (VIEW.on) { VIEW.on = false; if (MP.client) MP.tell({ k: 'view', on: false }); VIEW.st = await NATIVE.msfs.stop(); viewShow(); return; } const P = await NATIVE.msfs.profile(ICAO); VIEW.stands = P.stands || []; VIEW.file = P.file || ''; VIEW.snap.clear(); VIEW.on = true; if (MP.client) MP.tell({ k: 'view', on: true }); VIEW.st = await NATIVE.msfs.start(kept('wigwag.fsltl')); viewShow(); };
+  $('msfsauto').checked = kept('wigwag.msfsAuto') === '1'; $('msfsauto').onchange = e => { keep('wigwag.msfsAuto', e.target.checked ? '1' : '0'); if (CHOICES) CHOICES.save({ fsltl: e.target.checked }); if (e.target.checked && !VIEW.on) $('msfsgo').click(); };
+  const dirSay = () => { const d = kept('wigwag.fsltl'); $('msfsdirv').textContent = d || 'Only needed if Wigwag does not find it by itself.'; }; dirSay();
+  $('msfsdir').onclick = async () => { const d = await NATIVE.msfs.folder(); if (!d) return; keep('wigwag.fsltl', d); if (CHOICES) CHOICES.save({ folder: d }); dirSay(); if (VIEW.on) { await NATIVE.msfs.stop(); VIEW.st = await NATIVE.msfs.start(d); viewShow(); } };
+  if ($('msfsauto').checked) $('msfsgo').click();
   setInterval(viewFeed, 200);
+}
+// ---- new versions: a notice in the corner when there is one, and the same under About
+if (NATIVE && NATIVE.update) {
+  const U = NATIVE.update; let hush = false, asked = false; $('updbox').hidden = false; $('updauto').checked = kept('wigwag.updates') !== '0';
+  const show = s => {
+    const f = s.found, busy = s.state === 'installing' || s.state === 'restarting', byHand = !!f && (!s.canInstall || s.why === 'byhand' || s.why === 'installer'), go = byHand ? 'Open the download page' : 'Update and restart';
+    const why = s.why === 'installer' ? 'This one comes with a new app shell: download Wigwag-Setup.exe from the page and run it.' : s.why === 'byhand' ? '' : s.why, doing = s.state === 'restarting' ? 'Restarting.' : `Downloading: ${s.progress}%`;
+    $('updver').textContent = `Version ${s.version}.`; $('updsay').textContent = busy ? doing : f ? `Version ${f.version} is out. ${why}` : s.state === 'checking' ? 'Checking.' : s.state === 'latest' ? 'This is the newest.' : s.state === 'failed' && asked ? s.why + '.' : '';
+    for (const b of [$('updgo'), $('updnow')]) { b.textContent = go; b.disabled = busy; } $('updgo').hidden = !f; $('updlook').hidden = !!f; $('updlook').disabled = s.state === 'checking'; $('updlater').disabled = busy;
+    $('updtoast').hidden = !f || hush; if (f) { $('updhead').textContent = `Wigwag ${f.version} is available`; $('updmore').textContent = busy ? doing : why || (byHand ? `You have ${s.version}.` : `You have ${s.version}. Updating ends this session.`); }
+  };
+  const go = async () => { const s = await U.status(); if (s.found && (!s.canInstall || s.why === 'installer')) U.page(); else show(await U.install()); };
+  U.onChange(show); $('updgo').onclick = $('updnow').onclick = go; $('updpage').onclick = () => U.page(); $('updlater').onclick = () => { hush = true; $('updtoast').hidden = true; };
+  $('updlook').onclick = async () => { asked = true; show(await U.check()); }; $('updauto').onchange = e => keep('wigwag.updates', e.target.checked ? '1' : '0');
+  U.status().then(s => { show(s); if ($('updauto').checked && s.state === 'idle') setTimeout(() => U.check(), 4000); });
 }
 // ---- the guest's side
 function mpTake(m) {

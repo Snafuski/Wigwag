@@ -52,6 +52,16 @@ The build writes some files, so edits to them are lost. Change the source instea
 
 [sim/airports/README.txt](sim/airports/README.txt) explains the airport files.
 
+## Make a release
+
+Wigwag finds new versions by reading this repo's releases, so the names have to match exactly:
+
+1. Set the new `version` in `desktop/app/package.json`. If the Electron version in `build-windows.ps1` changes, change `shell` too: installed copies are then sent to the installer.
+2. Run `./build.sh kits`. The Windows installer also needs Mono (`mcs`) and ImageMagick.
+3. Publish a release tagged `v` and that version, such as `v0.3.0`, with `Wigwag-Setup.exe`, `Wigwag-windows.zip` and `Wigwag-mac.zip` attached.
+
+Pre-releases are offered too. Drafts are not.
+
 ## License
 
 Wigwag is under the [GPL-3.0](LICENSE). By contributing, you agree that your work is shared under the same license. Only send in work you have the right to share, and say where any data, charts or code from elsewhere came from.

@@ -1,7 +1,8 @@
 {
   "name": "wigwag",
   "productName": "Wigwag",
-  "version": "0.2.0",
+  "version": "0.3.0",
+  "shell": "45.8.2",
   "description": "Wigwag: ground and tower simulator with an ASDE-X style display",
   "main": "main.js",
   "license": "GPL-3.0-only",

@@ -178,7 +178,7 @@ ipcMain.handle('vice-status', () => vice.status);
 const { Msfs } = require('./msfs');
 const msfs = new Msfs((channel, payload) => { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); });
 const msfsHere = process.platform === 'win32' || !!process.env.WIGWAG_SIMCONNECT;
-ipcMain.handle('msfs-start', () => (msfsHere ? msfs.start() : { on: false, state: 'off', why: 'MSFS runs on Windows.' }));
+ipcMain.handle('msfs-start', (ev, folder) => (msfsHere ? msfs.start(folder) : { on: false, state: 'off', why: 'MSFS runs on Windows.' }));
 ipcMain.handle('msfs-stop', () => msfs.stop());
 ipcMain.handle('msfs-profile', (ev, icao) => msfs.profile(icao));
 ipcMain.on('msfs-feed', (ev, list, time) => msfs.feed(list, time));
@@ -254,6 +254,19 @@ ipcMain.handle('mp-leave', () => mp.leave());
 ipcMain.on('mp-send', (e, id, m) => mp.send(id, m));
 ipcMain.on('mp-tell', (e, m) => mp.tell(m));
 ipcMain.on('mp-kick', (e, id, why) => mp.kick(id, why));
+
+// ---- what was ticked in the installer, and new versions
+const choices = require('./choices');
+ipcMain.on('choices', ev => { ev.returnValue = choices.read(); });
+ipcMain.on('choices-save', (ev, c) => { if (c && typeof c === 'object') choices.save(c); });
+ipcMain.handle('msfs-folder', async () => { const r = await require('electron').dialog.showOpenDialog(win, { title: 'The FSLTL folder, or the Community folder it is in', properties: ['openDirectory'] }); return r.canceled ? '' : r.filePaths[0] || ''; });
+const { Updater, get: updGet } = require('./updater');
+const updater = new Updater({ platform: (process.env.WIGWAG_UPDATES && process.env.WIGWAG_PLATFORM) || process.platform, app, dir: __dirname, get: updGet, emit: s => { if (win && !win.isDestroyed()) win.webContents.send('update', s); },
+  before: async () => { parakeet.stop(); for (const p of [tts.proc, stt.proc]) try { p && p.kill(); } catch (e) { } await new Promise(z => setTimeout(z, 600)); } });      // the helpers let go of their files
+ipcMain.handle('update-status', () => updater.status());
+ipcMain.handle('update-check', () => updater.check());
+ipcMain.handle('update-install', () => updater.install());
+ipcMain.handle('update-page', () => shell.openExternal(updater.status().found ? updater.status().found.page : updater.status().page));
 
 // ---- window
 let win = null;

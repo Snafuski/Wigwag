@@ -112,7 +112,7 @@ The full manual comes with each kit: [Windows](desktop/windows/README.txt) · [M
 | `sim/airports` | Airport files: map, gates, traffic, procedures. [How they work](sim/airports/README.txt) |
 | `sim/map-tools` | Scripts that made and corrected the map |
 | `cab` | The 3D tower cab |
-| `desktop` | The Electron app and the Windows and Mac kits |
+| `desktop` | The Electron app, the Windows installer and the Windows and Mac kits |
 | `msfs` | The Flight Simulator tower and toolbar button |
 | `tests` | Tests, run in a real browser |
 

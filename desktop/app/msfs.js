@@ -37,9 +37,9 @@ class Msfs {
     for (const f of files) try { const L = readStands(fs.readFileSync(f, 'utf8')); if (L.length > this.stands.length) { this.stands = L; this.standFile = path.basename(f); } } catch (e) { }
     return { file: this.standFile, stands: this.stands };
   }
-  async start() {
+  async start(folder) {
     if (this.on) return this.status(); this.on = true; this.play = this.newest = undefined; this.say('connecting');
-    this.rules = community().flatMap(d => { let L = []; try { L = fs.readdirSync(d).filter(n => /fsltl/i.test(n)).flatMap(n => walk(path.join(d, n), /\.vmr$/i, 1)); } catch (e) { } return L.sort((a, b) => /fsltl_rules\.vmr$/i.test(b) - /fsltl_rules\.vmr$/i.test(a)).slice(0, 1); }).flatMap(f => { try { return readRules(fs.readFileSync(f, 'utf8')); } catch (e) { return []; } });
+    this.rules = [...community(), ...(folder ? [folder] : [])].flatMap(d => { let L = []; try { L = fs.readdirSync(d).filter(n => /fsltl/i.test(n)).flatMap(n => walk(path.join(d, n), /\.vmr$/i, 1)); if (d === folder) L.push(...walk(d, /\.vmr$/i, 1)); } catch (e) { } return L.sort((a, b) => /fsltl_rules\.vmr$/i.test(b) - /fsltl_rules\.vmr$/i.test(a)).slice(0, 1); }).flatMap(f => { try { return readRules(fs.readFileSync(f, 'utf8')); } catch (e) { return []; } });
     this.connect(); return this.status();
   }
   async connect() {
