@@ -141,7 +141,7 @@ Weather and aircraft
   one down reports it, then about one in five, or anyone you ask. The IDS then shows BRAKING ACTION ADVISORIES, and
   each report is an IDS message. "Braking action medium, reported by a Boeing 737" is understood.
 
-Ground stops and call for release
+Ground stops, ground delay programs, metering and call for release
   Two or so an hour come by themselves between 6 in the morning and 11 at night local. Simulation, Realism, Departure flow
   turns that off. The IDS shows them on the panel, with a message, and on the Releases page.
   A ground stop is for one airport, with a reason and an end; it may be extended. The ramp keeps flights that are still at
@@ -149,8 +149,12 @@ Ground stops and call for release
   Holding one yourself: "hold push", "do not push", "hold position", "gate hold in effect" or "ground stop in effect" keeps a
   flight at its gate, also one its ramp pushes. It goes after "released for departure" or "push approved", or 25 minutes before
   its wheels up time if you gave it one. "Hold for release, expect three zero minute departure delay" only tells the crew.
+  A ground delay program or metering gives each flight to that airport its EDCT. It goes on the flight strip by itself, and in
+  the releases, and the strip goes to EDCT hold. The ramp keeps a flight that is still at the gate until 25 minutes before its
+  time. Tell the crew: "your EDCT is 1805". Write another time on the strip to change it, or clear it to let the flight go
+  without one. If it misses its time, it gets a new one.
   Call for release: a center wants to be asked before a flight goes to certain airports or over certain fixes. Press Call on
-  the flight's line under Releases, preferably once it is taxiing, and the center gives a time. Tell the crew: "released for
+  the flight's line under Releases, preferably once it is taxiing, and the center gives a time, which goes on the strip too. Tell the crew: "released for
   departure at 0145". It is good from two minutes before to one after; if it misses that, call again.
   Add your own on the same page (BOS, or a fix such as WHITE) and end any of them there. The reasons are made up; they are
   not the real weather at those airports. Joined to vice none come by themselves.

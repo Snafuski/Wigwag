@@ -49,8 +49,8 @@ with ThreadPoolExecutor(4) as x: h = x.submit(hand, 0); A = list(x.map(auto, [(9
 for a, r, er in A:
     L = r['L']; ok(f'{a} no errors', not er, er)
     if a[0] == 0: ok('none at night', not L, L); continue
-    ok(f'{a} a few in four hours', 4 <= len(L) <= 13, L); ok(f'{a} first not at once', not L or L[0][0] >= 480, L); ok(f'{a} one ground stop at a time', r['most'] <= 1, r['most']); ok(f'{a} reasons in season', not any(('THUNDER' in x[5] and a[1] == 1) or ('SNOW' in x[5] and a[1] == 7) for x in L), L); ok(f'{a} times', all(24 <= x[6] <= 90 for x in L), L)
-L = [x for a, r, e in A for x in r['L']]; n = sum(x[1] == 'gs' for x in L); ok('both kinds, releases the more', 2 <= n < len(L) - n, [n, len(L)])
+    ok(f'{a} a few in four hours', 4 <= len(L) <= 13, L); ok(f'{a} first not at once', not L or L[0][0] >= 480, L); ok(f'{a} one ground stop at a time', r['most'] <= 1, r['most']); ok(f'{a} reasons in season', not any(('THUNDER' in x[5] and a[1] == 1) or ('SNOW' in x[5] and a[1] == 7) for x in L), L); ok(f'{a} times', all(24 <= x[6] <= {'gdp': 180, 'met': 120}.get(x[1], 90) for x in L), L)
+L = [x for a, r, e in A for x in r['L']]; ok('delay programs and metering too', {x[1] for x in L} == {'gs', 'gdp', 'met', 'cfr'}, L); n = sum(x[1] == 'gs' for x in L); ok('both kinds, releases the more', 2 <= n < len(L) - n, [n, len(L)])
 B, C, E = o['cs']; R = '\n'.join(o['rows'])
 ok('no errors', not o['er'], o['er']); ok('a wrong place is said', 'NOWHERE' in o['bad'], o['bad']); ok('the red message comes first', 'GROUND STOP BOS' in o['first'], o['first']); ok('both listed', len(o['list']) == 2 and 'GROUND STOP BOS UNTIL' in o['list'][0] and 'THUNDERSTORMS' in o['list'][0] and 'ZAU CALL FOR RELEASE ORD' in o['list'][1], o['list'])
 ok('its flights are in the releases, others not', B in R and C in R and E not in R and 'STOPPED UNTIL' in R and 'NOT RELEASED' in R, R); ok('only the released one has a call button', o['call'] == ['Call ZAU'], o['call']); ok('the ramp keeps the stopped one', o['held'] == [True, False, False] and o['phase'][0] == 'atgate' and o['phase'][1] != 'atgate', [o['held'], o['phase']])

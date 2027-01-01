@@ -203,7 +203,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font:14px/1.45 "
 <label><input type="checkbox" data-o="slips"> Crews now and then read back wrong or miss a call</label>
 <label><input type="checkbox" data-o="tows"> Aircraft towed to and from the hangars and hard stands</label>
 <label><input type="checkbox" data-o="ops"> Operations vehicles (OPS1, OPS2 ...) on patrol</label>
-<label><input type="checkbox" data-o="flow"> Departure flow: now and then a ground stop, or a center that wants a call for release</label>
+<label><input type="checkbox" data-o="flow"> Departure flow: now and then a ground stop, a ground delay program, metering, or a center that wants a call for release</label>
 <label><input type="checkbox" data-o="cat2"> Runway 13L CAT II in effect (changes the taxi chart)</label>
 <hr><div class="fg">
   <i>Emergencies</i><div class="row"><input type="range" id="emgrate" min="0" max="20" step="0.5" value="0" aria-label="Emergencies an hour"><span id="emgv">never</span></div>
@@ -317,7 +317,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font:14px/1.45 "
 <div class="twtop"><b>{{iata}}_TWR</b><span class="tws"><span id="twlocal"></span><span id="twclock"></span></span></div>
 <div id="twtabs" role="tablist"><button type="button" data-tab="panel">Panel</button><button type="button" data-tab="rel">Releases</button><button type="button" data-tab="sep">Separation</button><button type="button" data-tab="cs">Callsigns</button><button type="button" data-tab="emrg">Emergency</button><button type="button" data-tab="relief">Relief briefing</button><span id="twcat"></span></div>
 <div id="twmsgs"></div>
-<div class="twpg" data-pg="rel" style="display:none"><h4>Ground stops and call for release</h4><div id="flwlist"></div><div id="flwform"><label><select id="flwkind" aria-label="Kind"><option value="gs">Ground stop</option><option value="cfr">Call for release</option></select></label><label>For <input id="flwfor" size="12" autocomplete="off" placeholder="BOS, WHITE"></label><label>Until <input id="flwuntil" size="6" autocomplete="off" placeholder="+60"></label><label>Reason <input id="flwwhy" size="14" autocomplete="off"></label><button type="button" id="flwgo">Add</button><span id="flwnote" aria-live="polite"></span></div><h4>Releases</h4><div id="relform"><label>Callsign <input id="relcs" size="9" autocomplete="off"></label><label>To <input id="relto" size="5" autocomplete="off" placeholder="filed"></label><label>Time <input id="reltm" size="7" autocomplete="off" placeholder="2300, +5"></label><label class="ck1"><input type="checkbox" id="reledct"> EDCT</label><button type="button" id="relgo">Save</button><span id="relnote"></span></div><div id="idsrel"></div><p class="note">Type the time you are given: 2300, +5, NOW, ANY, B2300 (before) or A2300 (after). A release is good from 2 minutes before to 1 minute after, an EDCT 5 minutes either side (FAA JO 7110.65, 4-3-4). Green: released, off it goes. Amber: too early. Red: missed, get a new time. Leave the time empty until you have one. A flight under call for release is listed by itself: press Call to ask that center for a time, then tell the crew.</p></div>
+<div class="twpg" data-pg="rel" style="display:none"><h4>Ground stops, delay programs, metering and call for release</h4><div id="flwlist"></div><div id="flwform"><label><select id="flwkind" aria-label="Kind"><option value="gs">Ground stop</option><option value="gdp">Ground delay program</option><option value="met">Metering</option><option value="cfr">Call for release</option></select></label><label>For <input id="flwfor" size="12" autocomplete="off" placeholder="BOS, WHITE"></label><label>Until <input id="flwuntil" size="6" autocomplete="off" placeholder="+60"></label><label>Reason <input id="flwwhy" size="14" autocomplete="off"></label><button type="button" id="flwgo">Add</button><span id="flwnote" aria-live="polite"></span></div><h4>Releases</h4><div id="relform"><label>Callsign <input id="relcs" size="9" autocomplete="off"></label><label>To <input id="relto" size="5" autocomplete="off" placeholder="filed"></label><label>Time <input id="reltm" size="7" autocomplete="off" placeholder="2300, +5"></label><label class="ck1"><input type="checkbox" id="reledct"> EDCT</label><button type="button" id="relgo">Save</button><span id="relnote"></span></div><div id="idsrel"></div><p class="note">Type the time you are given: 2300, +5, NOW, ANY, B2300 (before) or A2300 (after). A release is good from 2 minutes before to 1 minute after, an EDCT 5 minutes either side (FAA JO 7110.65, 4-3-4). Green: released, off it goes. Amber: too early. Red: missed, get a new time. Leave the time empty until you have one. A flight under call for release is listed by itself: press Call to ask that center for a time, then tell the crew.</p></div>
 <div class="twpg twcols" data-pg="sep" style="display:none"><div><div class="twf"><label>Behind <input id="septrail" size="6" autocomplete="off" placeholder="A321"></label><button type="button" id="sepswap" title="Swap the two" aria-label="Swap the two">⇄</button><label>In front <input id="seplead" size="6" autocomplete="off" placeholder="B77W"></label></div><div id="sepout"></div></div><div><div class="twf"><label>Type <input id="septype" size="12" autocomplete="off" placeholder="B738, airbus"></label></div><div id="sepdb"></div></div></div>
 <div class="twpg" data-pg="cs" style="display:none"><div class="twf"><label>Airline <input id="csq" size="14" autocomplete="off" placeholder="code or name"></label></div><div id="csout"></div></div>
 <div class="twpg twcols" data-pg="emrg" id="emlist" style="display:none"></div>
@@ -352,8 +352,8 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font:14px/1.45 "
     <p>Where vice is installed on the same computer, the app listens with vice's own recognition model (the Parakeet model in vice's resources folder) and Settings, Speaking says so. Without it, or if it does not load, the app's own model is used and the reason is shown there. A transmission that is not understood is listened to a second time, and then compared by its sound with what you could have said. Copy the speech log, under Settings, Speaking, shows what was heard and which model heard it.</p>
     <h3>Date and time</h3>
     <p>Simulation, Date &amp; weather has the clock: Now, or a date and time you pick, from vice's own data on this computer. The date opens a calendar: green days are VMC all day, red days IMC all day, yellow days both, grey days have no weather. The slider sets the time of day on the airport's clock, and the report for that moment shows beside it. "Pick one that suits the runways" takes a daytime moment whose wind suits the runways in use. From then on the scope's clock runs from that time and the ATIS and METAR are the reports of that day. The times on the flight strips, EDCTs and releases go along with the clock; a time you wrote on a strip yourself stays. Strips are in UTC, the slider in the airport's time. With "That day's real flights" under Traffic, the traffic is that day's real schedule there from vice's historical flights, in place of the hourly rates. The web version has no access to vice's folder: choose it by hand there.</p>
-    <h3>Ground stops and call for release</h3>
-    <p>Two or so an hour come by themselves between 6 in the morning and 11 at night, unless Departure flow is off under Simulation, Realism. A ground stop is for one airport, with a reason and an end, and may be extended; the ramp keeps the flights that are still at the gate, and the others you hold. Under call for release a center wants to be asked first: on the IDS, Releases, press Call on the flight's line, preferably once it is taxiing, and the center gives a time. Tell the crew with REL. Green on the list is good to go: from two minutes before the time to one after. If it misses that, call again. You can add your own on the same page, for airports or departure fixes (BOS, WHITE), and end any of them. The reasons are made up, not the real weather there. Joined to vice none come by themselves.</p>
+    <h3>Ground stops, ground delay programs, metering and call for release</h3>
+    <p>Two or so an hour come by themselves between 6 in the morning and 11 at night, unless Departure flow is off under Simulation, Realism. A ground stop is for one airport, with a reason and an end, and may be extended; the ramp keeps the flights that are still at the gate, and the others you hold. A ground delay program and metering give every flight to that airport an EDCT by itself: it goes on the strip and in the releases, the strip goes to EDCT Hold, and the ramp keeps a flight that is still at the gate until 25 minutes before. Tell the crew with EDCT. Write another time on the strip to change it, or clear it to let the flight go without one. If it misses its time it gets a new one. Under call for release a center wants to be asked first: on the IDS, Releases, press Call on the flight's line, preferably once it is taxiing, and the center gives a time, which goes on the strip too. Tell the crew with REL. Green on the list is good to go: from two minutes before the time to one after. If it misses that, call again. You can add your own on the same page, for airports or departure fixes (BOS, WHITE), and end any of them. The reasons are made up, not the real weather there. Joined to vice none come by themselves.</p>
     <h3>With vice</h3>
     <p>In the desktop app, Simulation, Session, "A vice session" signs this scope on to a session on your own vice server (release 0.15.6). Arrivals then come from vice: they appear on final where vice has them and call the tower when approach switches them over. Clear them to land here with CL. One that is not cleared by short final goes around, and vice sends it back to the controller the scenario gives go arounds to. At touchdown the aircraft becomes this scope's to taxi in. Departures are vice's scheduled flights too: each one parks at a gate here about 20 minutes before vice has it due, and vice flies it from the moment you clear it for takeoff, so it comes off the runway on the approach scopes. Pause, speed and the clock follow vice while connected.</p>
     <h3>Ground</h3>
@@ -12377,7 +12377,7 @@ function idsApply(o, z) {
   else if (o.do === 'flow') { const p = flwParse(idsCap(o.for, 80)), end = +o.end; if (MP.client || FLW.list.length > 11 || !(end > +simNow()) || end - simNow() > 24 * 36e5 || !(p.dests.length + p.fixes.length)) return; const c = p.dests.map(a => CENTER_OF[a]).find(Boolean) || (FLW_VIA.find(v => v[1].split(' ').some(x => p.fixes.some(y => fixCode(y) === fixCode(x)))) || [])[0] || CENTER_OF[ICAO] || 'CTR'; flwAdd({ kind: o.kind, ctr: c, dests: p.dests, fixes: p.fixes, why: idsCap(o.why, 40).toUpperCase(), end }); }
   else if (o.do === 'flowend') { const f = FLW.list.find(x => x.id === +o.id); if (f && !MP.client) flwEnd(f); }
   else if (o.do === 'relask') { const r = IDS.rel.find(x => x.cs === o.cs && !x.done); if (r && r.ctr && !r.gs && !r.ask) { r.t = null; r.ask = S.t + 12 + Math.random() * 25; } }
-  else if (o.do === 'rel') { const cs = idsCap(o.cs, 8).toUpperCase().replace(/[^A-Z0-9]/g, ''), t = o.t && ['at', 'before', 'after', 'any'].includes(o.t.kind) && (o.t.kind === 'any' || isFinite(o.t.at)) ? { kind: o.t.kind, at: +o.t.at || undefined } : null; if (!cs) return; let r = IDS.rel.find(x => x.cs === cs && !x.done); if (!r) { if (IDS.rel.length > 60) return; IDS.rel.push(r = { cs, dest: '' }); } r.t = t; r.edct = !!o.edct; r.was = undefined; if (o.dest) r.dest = idsCap(o.dest, 6).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  else if (o.do === 'rel') { const cs = idsCap(o.cs, 8).toUpperCase().replace(/[^A-Z0-9]/g, ''), t = o.t && ['at', 'before', 'after', 'any'].includes(o.t.kind) && (o.t.kind === 'any' || isFinite(o.t.at)) ? { kind: o.t.kind, at: +o.t.at || undefined } : null; if (!cs) return; let r = IDS.rel.find(x => x.cs === cs && !x.done); if (!r) { if (IDS.rel.length > 60) return; IDS.rel.push(r = { cs, dest: '' }); } r.t = t; r.edct = !!o.edct; r.fid = 0; r.was = undefined; if (o.dest) r.dest = idsCap(o.dest, 6).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
   else if (o.do === 'em') { const E = emKeep(), i = +o.i; if (!(i >= 0 && i < 40)) return; E.on = o.on ? [...new Set([...E.on, i])] : E.on.filter(x => x !== i); idsEmKept(); }
   else if (o.do === 'fire' || o.do === 'fireoff') { const t = !MP.client && S.targets.find(x => x.cs === o.cs && x.role !== 'veh'); if (t && o.do === 'fire') fireSend(t, FIRE.G.some(g => g.ac === t && !g.solo)); else if (t) { const g = FIRE.G.find(x => x.ac === t && !x.solo && x.phase !== 'home'); if (g) atcOwn(chiefOf(g).lead.cs + ' HOME'); } }
   else if (o.do === 'emnote') { emKeep().note = idsCap(o.v, 3000); idsEmKept(); }
@@ -12398,7 +12398,7 @@ function idsTake(m) {      // a guest, what the host has
   IDS.msgs = (Array.isArray(m.msgs) ? m.msgs : []).slice(0, 40).map(x => ({ id: +x.id || 0, level: Math.min(3, Math.max(1, +x.level || 1)), text: idsCap(x.text, 300), z: idsCap(x.z, 6).replace(/\D/g, ''), at: now - (+x.age || 0), ack: x.ack ? now - (+x.ack || 1) : 0 }));
   if (IDS.msgs.some(x => x.level === 3 && !x.ack && !had.has(x.id)) && $('tdw').classList.contains('show')) beep.once();
   IDS.rel = (Array.isArray(m.rel) ? m.rel : []).slice(0, 80).map(x => ({ cs: idsCap(x.cs, 8), dest: idsCap(x.dest, 6), t: x.t && ['at', 'before', 'after', 'any'].includes(x.t.kind) ? { kind: x.t.kind, at: +x.t.at || 0 } : null, edct: !!x.edct, done: +x.done || 0, late: !!x.late, status: idsCap(x.status, 14), gs: +x.gs || 0, ctr: idsCap(x.ctr, 3).replace(/[^A-Z]/g, ''), ask: x.ask ? 1 : 0 }));
-  { const w = a => (Array.isArray(a) ? a : []).slice(0, 12).map(x => idsCap(x, 6).replace(/[^A-Z0-9]/g, '')); FLW.list = (Array.isArray(m.flow) ? m.flow : []).slice(0, 12).map(f => ({ id: +f.id || 0, kind: f.kind === 'gs' ? 'gs' : 'cfr', ctr: idsCap(f.ctr, 3).replace(/[^A-Z]/g, ''), dests: w(f.dests), fixes: w(f.fixes), why: idsCap(f.why, 40), end: +f.end || 0 })); }
+  { const w = a => (Array.isArray(a) ? a : []).slice(0, 12).map(x => idsCap(x, 6).replace(/[^A-Z0-9]/g, '')); FLW.list = (Array.isArray(m.flow) ? m.flow : []).slice(0, 12).map(f => ({ id: +f.id || 0, kind: flwKind(f.kind), ctr: idsCap(f.ctr, 3).replace(/[^A-Z]/g, ''), dests: w(f.dests), fixes: w(f.fixes), why: idsCap(f.why, 40), end: +f.end || 0 })); }
   IDS.resc = (Array.isArray(m.resc) ? m.resc : []).slice(0, 12).map(x => { const o = {}; for (const k of ['cs', 'type', 'what', 'rwy', 'st', 'med', 'gate']) o[k] = idsCap(x[k], 60); for (const k of ['souls', 'n']) o[k] = +x[k] || 0; for (const k of ['dec', 'can', 'off']) o[k] = !!x[k]; return o; });
   const nt = $('emnote'); if (IDS.tab === 'emrg') { if (nt && document.activeElement === nt) document.querySelectorAll('[data-em]').forEach(c => { c.checked = E.on.includes(+c.dataset.em); }); else emShow(); }
   if ($('tdw').classList.contains('show')) tdwShow();
@@ -12420,15 +12420,17 @@ function wxCat(raw) {
 const CAT_COL = { VFR: '#35e04a', MVFR: '#00c8e8', IFR: '#ff4040', LIFR: '#ff5cf4' };
 // level 3 is red, sounds and flashes until it is acknowledged; 2 is amber and flashes for 15 seconds; 1 is blue
 function idsMsg(level, text) { IDS.msgs = IDS.msgs.filter(m => !(m.text === text && !m.ack)); IDS.msgs.unshift({ id: ++IDS.n, level, text, z: idsHm(+simNow()), at: Date.now(), ack: 0 }); if (IDS.msgs.length > 40) IDS.msgs.length = 40; if (level === 3 && $('tdw').classList.contains('show')) beep.once(); }
-// ---------------------------------------------------------------- departure flow: ground stops and call for release
+// ---------------------------------------------------------------- departure flow: ground stops, ground delay programs, metering and call for release
 // A ground stop comes from the Command Center: nobody goes to that airport until it ends (4-3-5). Call for release comes from a center: it fits each departure
-// into its stream, so the tower calls it for a time (4-3-4). Two or so an hour come by themselves (Simulation, Realism), and anyone can put one in on the IDS.
+// into its stream, so the tower calls it for a time (4-3-4). A ground delay program and metering
+// give each flight its EDCT without being asked: late ones in a program, closer ones under metering. Two or so an hour come by themselves (Simulation, Realism), and anyone can put one in on the IDS.
 const FLW = { list: [], n: 0, next: 0, t: 0, on: null, said: new Set(), skip: new Set(), slot: {} };
 const FLW_STOP = 'KBOS KORD KATL KCLT KDFW KDEN KSFO KLAX KMIA KFLL KMCO KTPA KDCA KIAD KRDU KDTW KMSP KSEA KLAS KPHX KAUS KIAH KBNA KBUF KSAN'.split(' ');
 const FLW_SNOW = /^K(BOS|ORD|DTW|MSP|DEN|BUF|DCA|IAD)$/, FLW_LOW = /^K(BOS|SFO|SEA|LAX|SAN|DCA|IAD|IAH|CLT|ATL)$/, FLW_RAIN = /^K(MCO|TPA|MIA|FLL|ATL|CLT|DFW|IAH|AUS|BNA|DCA|IAD|RDU|ORD|DEN|BOS)$/;
 const FLW_VIA = ICAO === 'KJFK' ? [['ZDC', 'WHITE DIXIE'], ['ZDC', 'RBV ARD'], ['ZDC', 'SHIPP WAVEY']] : [];
 const flwName = a => String(a).replace(/^K(?=...$)/, ''), flwFor = f => [...f.dests.map(flwName), ...f.fixes].join('/');
-const flwSay = f => `${f.kind === 'gs' ? 'GROUND STOP' : `${f.ctr} CALL FOR RELEASE`} ${flwFor(f)} UNTIL ${idsHm(f.end)}Z${f.why ? ', ' + f.why : ''}`;
+const FLW_KINDS = ['gs', 'gdp', 'met', 'cfr'], flwKind = k => (FLW_KINDS.includes(k) ? k : 'cfr'), flwWhat = f => `${{ gs: 'GROUND STOP', gdp: 'GROUND DELAY PROGRAM', met: `${f.ctr} METERING`, cfr: `${f.ctr} CALL FOR RELEASE` }[f.kind]} ${flwFor(f)}`;
+const flwSay = f => `${flwWhat(f)} UNTIL ${idsHm(f.end)}Z${f.why ? ', ' + f.why : ''}`;
 const flwHits = (f, t) => f.dests.includes(t.dest) || (!!t.fix && f.fixes.some(x => fixCode(x) === t.fix));
 const flwDeps = () => S.targets.filter(t => t.role === 'dep' && !t.tow && t.cs && ['atgate', 'push', 'ready', 'taxi', 'holding', 'lineup', 'lined'].includes(t.phase));
 const flwAt = (t, kind) => FLW.list.find(f => (!kind || f.kind === kind) && flwHits(f, t) && !FLW.skip.has(f.id + '/' + t.cs));
@@ -12439,11 +12441,11 @@ function flwWhy(a) {      // a reason that goes with the place, the month and th
   if (m >= 4 && m <= 9 && h >= 12 && FLW_RAIN.test(a)) c.push('THUNDERSTORMS', 'THUNDERSTORMS', 'THUNDERSTORMS', 'THUNDERSTORMS'); if ((m >= 11 || m <= 3) && FLW_SNOW.test(a)) c.push('SNOW', 'SNOW', 'SNOW'); if (h < 13 && FLW_LOW.test(a)) c.push('LOW CEILINGS', 'LOW CEILINGS'); if (m <= 4 || m >= 10) c.push('WIND'); return rnd(c);
 }
 function flwAdd(f) {
-  const now = Math.floor(+simNow() / 60e3) * 60e3, o = { id: ++FLW.n, kind: f.kind === 'gs' ? 'gs' : 'cfr', ctr: idsCap(f.ctr, 3), dests: f.dests || [], fixes: f.fixes || [], why: idsCap(f.why, 40), end: f.end || now + f.min * 60e3, auto: !!f.auto };
-  FLW.list.push(o); const L = flwDeps().filter(t => flwHits(o, t)).map(t => t.cs); idsMsg(o.kind === 'gs' ? 3 : 2, `${flwSay(o)}${L.length ? `: ${L.slice(0, 6).join(', ')}${L.length > 6 ? ' ...' : ''}` : ''}`); flwRows(); return o;
+  const now = Math.floor(+simNow() / 60e3) * 60e3, o = { id: ++FLW.n, kind: flwKind(f.kind), ctr: idsCap(f.ctr, 3), dests: f.dests || [], fixes: f.fixes || [], why: idsCap(f.why, 40), end: f.end || now + f.min * 60e3, auto: !!f.auto, avg: 15 + Math.floor(Math.random() * 26) };
+  FLW.list.push(o); const L = flwDeps().filter(t => flwHits(o, t)).map(t => t.cs); idsMsg(o.kind === 'gs' ? 3 : 2, `${flwSay(o)}${L.length ? `: ${L.slice(0, 6).join(', ')}${L.length > 6 ? ' ...' : ''}` : ''}`); flwRows(true); return o;
 }
 function flwEnd(f, quiet) {
-  FLW.list = FLW.list.filter(x => x !== f); if (!quiet) idsMsg(2, f.kind === 'gs' ? `GROUND STOP ${flwFor(f)} IS OVER` : `${f.ctr} CALL FOR RELEASE ${flwFor(f)} IS OVER`); flwRows();
+  FLW.list = FLW.list.filter(x => x !== f); if (!quiet) idsMsg(2, `${flwWhat(f)} IS OVER`); flwRows();
 }
 const flwReset = () => { FLW.list = []; FLW.skip.clear(); FLW.slot = {}; FLW.next = 0; FLW.on = null; IDS.rel = IDS.rel.filter(r => !r.flow); };
 // one by itself: a place your own departures are going to more often than not, so that it is something to work with
@@ -12451,22 +12453,31 @@ function flwAuto() {
   const { h } = flwLocal(); if (h < 6 || h >= 23) return false;      // nobody is short of room at night
   const D = flwDeps(), n = f => D.filter(t => flwHits(f, t)).length, pool = new Set((PROC.exitsFor || []).flatMap(x => x[1].split(' '))), taken = new Set(FLW.list.flatMap(f => [...f.dests, ...f.fixes])), busy = (h >= 6 && h < 11) || (h >= 14 && h < 22);
   const pick = L => { const w = L.map(f => 1 + 6 * Math.min(3, n(f))); let u = Math.random() * w.reduce((a, b) => a + b, 0); return L.find((f, i) => (u -= w[i]) <= 0) || L[0]; };
-  if (!FLW.list.some(f => f.kind === 'gs') && (!busy || Math.random() < 0.3)) { const L = FLW_STOP.filter(a => pool.has(a) && a !== ICAO && !taken.has(a)).map(a => ({ dests: [a], fixes: [] })); if (!L.length) return false; const f = pick(L); flwAdd({ ...f, kind: 'gs', why: flwWhy(f.dests[0]), min: 25 + 5 * Math.floor(Math.random() * 6), auto: true }); return true; }
-  if (!busy || FLW.list.filter(f => f.kind === 'cfr').length > 1) return false; const by = {};
+  if (!FLW.list.some(f => f.kind === 'gs') && (!busy || Math.random() < 0.3)) { const L = FLW_STOP.filter(a => pool.has(a) && a !== ICAO && !taken.has(a)).map(a => ({ dests: [a], fixes: [] })); if (!L.length) return false; const f = pick(L), why = flwWhy(f.dests[0]), gdp = !FLW.list.some(x => x.kind === 'gdp') && Math.random() < 0.4; flwAdd({ ...f, kind: gdp ? 'gdp' : 'gs', why, min: gdp ? 90 + 30 * Math.floor(Math.random() * 4) : 25 + 5 * Math.floor(Math.random() * 6), auto: true }); return true; }
+  if (!busy || FLW.list.filter(f => f.kind === 'cfr' || f.kind === 'met').length > 1) return false; const by = {};
   for (const a of pool) if (/^K/.test(a) && CENTER_OF[a] && CENTER_OF[a] !== CENTER_OF[ICAO] && FLW_STOP.includes(a) && !taken.has(a)) (by[CENTER_OF[a]] = by[CENTER_OF[a]] || []).push(a);
   const L = [...Object.entries(by).map(([ctr, dests]) => ({ ctr, dests, fixes: [] })), ...FLW_VIA.map(([ctr, x]) => ({ ctr, dests: [], fixes: x.split(' ') })).filter(f => !f.fixes.some(x => taken.has(x)))]; if (!L.length) return false;
-  flwAdd({ ...pick(L), kind: 'cfr', why: rnd(['VOLUME', 'VOLUME', 'COMPACTED DEMAND', 'METERING']), min: 45 + 15 * Math.floor(Math.random() * 4), auto: true }); return true;
+  if (Math.random() < 0.4) {      // metering is for one airport
+    const M = L.flatMap(f => f.dests.map(a => ({ ctr: f.ctr, dests: [a], fixes: [] }))); if (M.length) { flwAdd({ ...pick(M), kind: 'met', why: 'VOLUME', min: 60 + 15 * Math.floor(Math.random() * 5), auto: true }); return true; }
+  }
+  flwAdd({ ...pick(L), kind: 'cfr', why: rnd(['VOLUME', 'VOLUME', 'COMPACTED DEMAND']), min: 45 + 15 * Math.floor(Math.random() * 4), auto: true }); return true;
 }
 // the release list has a line for each of your departures it touches; a line you made yourself with a time on it stays as it is
-function flwRows() {
-  const D = flwDeps();
+function flwRows(quiet) {
+  const D = flwDeps(), took = r => { r.t = null; r.edct = false; r.fid = 0; r.was = undefined; };      // fid: the program whose EDCT it has; 0 once you have given it one or told the crew
   for (const t of D) {
-    const gs = flwAt(t, 'gs'), c = flwAt(t, 'cfr'), f = gs || c; let r = IDS.rel.find(x => x.cs === t.cs && !x.done); if (!f) continue;
+    const gs = flwAt(t, 'gs'), c = flwAt(t, 'cfr'), e = flwAt(t, 'gdp') || flwAt(t, 'met'), f = gs || e || c; let r = IDS.rel.find(x => x.cs === t.cs && !x.done); if (r && r.fid && (!e || e.id !== r.fid || (gs && r.t && r.t.at < gs.end))) took(r); if (!f) continue;
     if (!r) { if (IDS.rel.length > 60) continue; IDS.rel.push(r = { cs: t.cs, dest: t.dest || '', t: null, edct: false, flow: f.id }); } else if (!r.flow && !r.t) r.flow = f.id;
     r.gs = gs ? gs.end : 0; if (r.flow) { r.flow = f.id; r.ctr = c ? c.ctr : ''; if (gs) r.ask = 0; }
+    if (e && !gs && r.flow && !r.ask) { const again = !!r.t && r.edct && !['lineup', 'lined'].includes(t.phase) && relState(r) === 'missed'; if (!r.t || again) { r.t = { kind: 'at', at: flwEdct(e, t, again) }; r.edct = true; r.fid = e.id; r.was = undefined; if (again || !quiet) idsMsg(again ? 2 : 1, `${r.cs} ${again ? 'MISSED ITS EDCT, NEW ONE' : 'EDCT'} ${idsHm(r.t.at)}Z`); } }
   }
   for (const r of IDS.rel) if ((r.flow || r.gs) && !r.done) { const t = D.find(x => x.cs === r.cs); if (t) { if (!flwAt(t, 'gs')) r.gs = 0; if (r.flow && !flwAt(t) && !r.t) r.off = true; else if (r.flow && !flwAt(t, 'cfr')) r.ctr = ''; } else if (!S.targets.some(x => x.cs === r.cs && x.phase !== 'gone')) r.off = !!r.flow; }
   IDS.rel = IDS.rel.filter(r => !r.off);
+}
+// the EDCT a program gives: when it could be off by itself, and the delay on top of that, clear of the others' (4 minutes apart in a program, 6 under metering). One already taxiing, or that missed its time, waits less.
+function flwEdct(f, t, again) {
+  const now = Math.ceil(+simNow() / 60e3) * 60e3, p = t.phase, base = p === 'atgate' ? 25 : p === 'push' || p === 'ready' ? 18 : p === 'taxi' ? 12 : 8, more = f.kind === 'met' || again ? Math.random() * 10 : f.avg * (0.5 + Math.random()) * (p === 'atgate' ? 1 : 0.4), gap = f.kind === 'met' ? 6 : 4, k = 'E' + f.id;
+  let at = now + Math.round(base + more) * 60e3; const T = (FLW.slot[k] = (FLW.slot[k] || []).filter(x => x > now)); while (T.some(x => Math.abs(x - at) < gap * 60e3)) at += 60e3; T.push(at); return at;
 }
 // the center's answer: a time this aircraft can make from where it is, and not on top of the last one it gave
 function flwAnswer(r) {
@@ -12649,9 +12660,9 @@ function clockMoved(d) {
   for (const t of S.targets) if (t.wait && t.wait.at) { t.wait.at += d; if (t.wait.z) t.wait.z = idsHm(t.wait.at); }
   vsScan(); if ($('strips').classList.contains('show')) vsRender(false);
 }
-// its EDCT, from the releases or as the crew gave it, and whether it may go yet
+// its EDCT or release time, from the releases or as the crew gave it, and whether it may go yet
 function vsEdct(cs, t) {
-  const r = IDS.rel.find(x => x.cs === cs && !x.done && x.edct && x.t && isFinite(x.t.at)) || (t && t.wait && t.wait.z ? { edct: true, t: { kind: 'at', at: t.wait.at } } : null);
+  const r = IDS.rel.find(x => x.cs === cs && !x.done && x.t && x.t.kind === 'at' && isFinite(x.t.at)) || (t && t.wait && t.wait.z ? { edct: true, t: { kind: 'at', at: t.wait.at } } : null);
   return r ? { at: r.t.at, st: relState({ ...r, gs: 0 }), open: relWin(r)[0] } : null;
 }
 // What a strip carries of altitude, heading and speed (7110.65 2-3-3 and 2-3-4, and the boxes a tower uses as it likes). A departure: the altitude it asks for, in hundreds
@@ -12705,7 +12716,7 @@ const vsRampPush = t => !!t && t.role === 'dep' && t.phase === 'atgate' && !t.to
 // told to hold at the gate: no push until it is released, told to push, let go on its strip, or 25 minutes before its wheels up time
 function gateHold(t) { const st = VS.strips.find(o => o.cs === t.cs); t.gateHold = true; t.pushApproved = false; if (t.gate && t.gate.pushOntoTwy) t.rampPushAt = null; if (st && st.push === 'go') { st.push = ''; t.gateHold = 'go'; } }
 function gateFree(t) { const h = t.gateHold; t.gateHold = false; if (h === 'go') { const st = VS.strips.find(o => o.cs === t.cs); if (st) st.push = 'go'; } return !!h; }
-function vsHeld(t) { if (!vsRampPush(t)) return false; const st = VS.strips.find(o => o.cs === t.cs); if (t.gateHold && !(st && st.push === 'go') && !(t.wait && t.wait.at && +simNow() > t.wait.at - 15e5)) return true; if (!(st && st.push === 'go') && flwAt(t, 'gs')) return true; return !!st && (st.push ? st.push === 'hold' : !!OPT.stripPush); }
+function vsHeld(t) { if (!vsRampPush(t)) return false; const st = VS.strips.find(o => o.cs === t.cs); if (t.gateHold && !(st && st.push === 'go') && !(t.wait && t.wait.at && +simNow() > t.wait.at - 15e5)) return true; if (!(st && st.push === 'go')) { if (flwAt(t, 'gs')) return true; const r = flwRow(t.cs); if (r && r.edct && r.t && +simNow() < r.t.at - 15e5) return true; } return !!st && (st.push ? st.push === 'hold' : !!OPT.stripPush); }
 function pushMode(strip) { OPT.stripPush = strip; saveOpt(); for (const st of VS.strips) if (st.push === 'hold' || (st.push && !strip)) st.push = ''; if ($('strips').classList.contains('show')) vsRender(true); showScenario(); }      // set on the board or under Simulation, Traffic
 function vsAdd(st, bay) { st.id = ++VS.n; st.bay = bay; st.auto = bay; st.w = st.w || {}; VS.strips.push(st); return st; }
 function vsScan() {
@@ -12773,9 +12784,9 @@ function vsWrite(st, key, v) {
   if (st.kind === 'div') { const was = st.label; st.label = v || was; vsDid(st, () => { st.label = was; }); return; }
   v = v.toUpperCase(); if (v === vsVal(st, key)) return; const was = st.w[key];
   if (key === 'edct' && st.kind === 'dep') {      // a time goes in the IDS releases too, and the strip to EDCT Hold until its window opens; the crew still has to be told
-    const r = IDS.rel.find(x => x.cs === st.cs && !x.done && x.edct && x.t), had = r && { ...r.t }, off = VS.off, t = v && relParse(v), to = vsVal(st, 'to');
-    if (!v || (t && isFinite(t.at))) { delete st.w.edct; if (t) idsDo({ do: 'rel', cs: st.cs, t, edct: true, dest: to }); else if (r) idsDo({ do: 'reldel', cs: st.cs });
-      vsDid(st, () => { if (was !== undefined) st.w.edct = was; else delete st.w.edct; if (had) idsDo({ do: 'rel', cs: st.cs, t: { ...had, at: had.at + VS.off - off }, edct: true, dest: to }); else idsDo({ do: 'reldel', cs: st.cs }); }); return; }
+    const r = IDS.rel.find(x => x.cs === st.cs && !x.done && x.t), had = r && { ...r.t }, hadE = !!(r && r.edct), off = VS.off, t = v && relParse(v), to = vsVal(st, 'to');
+    if (!v || (t && isFinite(t.at))) { delete st.w.edct; if (t) idsDo({ do: 'rel', cs: st.cs, t, edct: true, dest: to }); else if (r && r.ctr && !r.edct) idsDo({ do: 'rel', cs: st.cs, t: null, dest: to }); else if (r) idsDo({ do: 'reldel', cs: st.cs });      // a center's time taken off: it can be called again
+      vsDid(st, () => { if (was !== undefined) st.w.edct = was; else delete st.w.edct; if (had) idsDo({ do: 'rel', cs: st.cs, t: { ...had, at: had.at + VS.off - off }, edct: hadE, dest: to }); else idsDo({ do: 'reldel', cs: st.cs }); }); return; }
   }
   if (!v || (st.f && v === st.f[key])) delete st.w[key]; else st.w[key] = v;
   vsDid(st, () => { if (was === undefined) delete st.w[key]; else st.w[key] = was; });
